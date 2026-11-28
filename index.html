@@ -935,13 +935,15 @@ async function openInv(kind){INV_KIND=kind==='sup'?'sup':'conc';
   if(INV_KIND==='sup'&&INV.kind!=='sup'){$('invSub').textContent='The supplies list turns on after the new Concierge.gs is pasted and deployed.';INV={items:[]};$('invSave').disabled=true;return}
   $('invSub').textContent=(INV.lastAt?`Last count: ${new Date(INV.lastAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${INV.lastBy?' by '+String(INV.lastBy).split(' ')[0]:''}. `:'')+'Type how many are on the shelf. Red means below PAR.';
   let cat='';$('invList').innerHTML=INV.items.map((x,i)=>{const h=x.cat!==cat?`<div class="ush" style="margin-top:12px">${esc(cat=x.cat)}</div>`:'';
-    return h+`<div class="invr"><span><b>${esc(x.item)}</b><br><span class="muted" style="font-size:12px">PAR ${x.par}${x.last!==null?' · last '+x.last:''}${x.store?' · '+esc(x.store):''}</span></span><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" oninput="invMark(this)"></div>`}).join('');
+    return h+`<div class="invr"><span><b>${esc(x.item)}</b><br><span class="muted" style="font-size:12px">PAR ${x.par}${x.store?' · '+esc(x.store):''}</span>${x.last!==null?`<br><button type="button" class="btn ghost small" style="width:auto;margin-top:6px;padding:6px 12px;font-size:12px" onclick="invUseLast(${i})">USE LAST COUNT: ${x.last}</button>`:''}</span><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" oninput="invMark(this)"></div>`}).join('');
   // already counted today (saved earlier): fill those in so nothing looks lost
   const T=INV.today||{},nT=Object.keys(T).length;
   if(nT){$('invList').querySelectorAll('input').forEach(el=>{const v=T[INV.items[+el.dataset.i].item];if(v!==undefined){el.value=v;el.dataset.saved=v;el.classList.add('done');invMarkOnly(el)}});
     $('invSub').textContent=`Saved this week: ${nT} of ${INV.items.length} counted. Keep going and save again anytime.`}
   invRestore()}
 const INV_DRAFT='abs_inv_draft';
+// big items nobody recounts every week (spoons, envelopes, water...): one tap copies the last saved count
+function invUseLast(i){const el=$('invList').querySelector(`input[data-i="${i}"]`),x=INV.items[i];if(!el||x.last===null)return;el.value=x.last;invMark(el)}
 function invMarkOnly(el){const x=INV.items[+el.dataset.i];el.classList.toggle('low',el.value!==''&&+el.value<x.par)}
 function invDraft(){const d={};$('invList').querySelectorAll('input').forEach(el=>{if(el.value!==''&&el.value!==el.dataset.saved)d[INV.items[+el.dataset.i].item]=el.value});
   try{Object.keys(d).length?localStorage.setItem(invDraftKey(),JSON.stringify({day:today(),d})):localStorage.removeItem(invDraftKey())}catch(e){}
@@ -1758,7 +1760,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202611281240';
+const BUILD='202611281710';
 let UPD_AT=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
