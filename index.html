@@ -213,7 +213,7 @@
   .cflow{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px Poppins,sans-serif;color:var(--ink)}
   .cnum{flex:0 0 28px;height:28px;border-radius:50%;background:#efeafc;color:#4e3aa2;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
   .cdet{display:block;font-size:14px;color:var(--muted);margin-top:2px;font-weight:400}.cstd{background:#f7f4ff;border-radius:14px;padding:12px 14px;font-size:14px;color:#4e3aa2;margin-top:4px}.cauto.warn{color:#b26a00}
-  .invr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.invr input{width:86px;flex:0 0 86px;text-align:center}.invr input.low{border-color:#c40056;background:#fff0f6;color:#c40056;font-weight:700}
+  .invr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.invr input{width:86px;flex:0 0 86px;text-align:center}.invpair{display:flex;gap:8px;align-items:stretch;flex:0 0 auto}.invprev{width:86px;flex:0 0 86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px dashed var(--line);border-radius:12px;background:#f6f5fa;color:var(--muted);font:inherit;padding:4px;cursor:pointer}.invprev small{font-size:10px;font-weight:800;letter-spacing:.5px}.invprev b{font-size:18px;color:#5b5675}.invprev.empty{cursor:default}.invr input.low{border-color:#c40056;background:#fff0f6;color:#c40056;font-weight:700}
   .tag.GF{background:#0f8a6b;letter-spacing:.04em;font-size:10px;vertical-align:middle}
   .dep{display:inline-block;margin-top:4px;font-size:13px;font-weight:800;color:#fff;background:#0b7a3e;border-radius:8px;padding:3px 9px}.dep.fh{background:#fff4e6;color:#c2410c;border:2px solid #e8590c}
   .tools{display:flex;gap:6px;margin:4px 0 2px 4px;flex-wrap:wrap}.tl{border:0;background:none;color:var(--muted);font:600 13px Poppins;padding:4px 8px;border-radius:8px;cursor:pointer}.tl:hover{background:var(--soft);color:var(--ink)}
@@ -935,15 +935,20 @@ async function openInv(kind){INV_KIND=kind==='sup'?'sup':'conc';
   if(INV_KIND==='sup'&&INV.kind!=='sup'){$('invSub').textContent='The supplies list turns on after the new Concierge.gs is pasted and deployed.';INV={items:[]};$('invSave').disabled=true;return}
   $('invSub').textContent=(INV.lastAt?`Last count: ${new Date(INV.lastAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${INV.lastBy?' by '+String(INV.lastBy).split(' ')[0]:''}. `:'')+'Type how many are on the shelf. Red means below PAR.';
   let cat='';$('invList').innerHTML=INV.items.map((x,i)=>{const h=x.cat!==cat?`<div class="ush" style="margin-top:12px">${esc(cat=x.cat)}</div>`:'';
-    return h+`<div class="invr"><span><b>${esc(x.item)}</b><br><span class="muted" style="font-size:12px">PAR ${x.par}${x.store?' · '+esc(x.store):''}</span>${x.last!==null?`<br><button type="button" class="btn ghost small" style="width:auto;margin-top:6px;padding:6px 12px;font-size:12px" onclick="invUseLast(${i})">USE LAST COUNT: ${x.last}</button>`:''}</span><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" oninput="invMark(this)"></div>`}).join('');
+    return h+`<div class="invr"><span><b>${esc(x.item)}</b><br><span class="muted" style="font-size:12px">PAR ${x.par}${x.store?' · '+esc(x.store):''}</span></span><span class="invpair">${invPrevBox(x,i)}<input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" oninput="invMark(this)"></span></div>`}).join('');
   // already counted today (saved earlier): fill those in so nothing looks lost
   const T=INV.today||{},nT=Object.keys(T).length;
   if(nT){$('invList').querySelectorAll('input').forEach(el=>{const v=T[INV.items[+el.dataset.i].item];if(v!==undefined){el.value=v;el.dataset.saved=v;el.classList.add('done');invMarkOnly(el)}});
     $('invSub').textContent=`Saved this week: ${nT} of ${INV.items.length} counted. Keep going and save again anytime.`}
   invRestore()}
 const INV_DRAFT='abs_inv_draft';
+// last week's count, read-only, next to this week's box (tap it to copy the number over)
+function invPrev(x){return x.prev!==undefined?{n:x.prev,day:x.prevDay}:{n:x.last,day:''}}
+function invPrevBox(x,i){const p=invPrev(x);if(p.n===null||p.n===undefined)return `<span class="invprev empty"><small>LAST WEEK</small><b>—</b></span>`;
+  const d=p.day?new Date(p.day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase():'LAST WEEK';
+  return `<button type="button" class="invprev" onclick="invUseLast(${i})" title="Tap to use this number"><small>${d}</small><b>${p.n}</b></button>`}
 // big items nobody recounts every week (spoons, envelopes, water...): one tap copies the last saved count
-function invUseLast(i){const el=$('invList').querySelector(`input[data-i="${i}"]`),x=INV.items[i];if(!el||x.last===null)return;el.value=x.last;invMark(el)}
+function invUseLast(i){const el=$('invList').querySelector(`input[data-i="${i}"]`),p=invPrev(INV.items[i]);if(!el||p.n===null||p.n===undefined)return;el.value=p.n;invMark(el)}
 function invMarkOnly(el){const x=INV.items[+el.dataset.i];el.classList.toggle('low',el.value!==''&&+el.value<x.par)}
 function invDraft(){const d={};$('invList').querySelectorAll('input').forEach(el=>{if(el.value!==''&&el.value!==el.dataset.saved)d[INV.items[+el.dataset.i].item]=el.value});
   try{Object.keys(d).length?localStorage.setItem(invDraftKey(),JSON.stringify({day:today(),d})):localStorage.removeItem(invDraftKey())}catch(e){}
@@ -1760,7 +1765,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202611281710';
+const BUILD='202611281720';
 let UPD_AT=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
