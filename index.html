@@ -1583,7 +1583,7 @@ const usd=n=>'$'+Number(n||0).toFixed(2);
 const BFWARN=`<div class="gbf">__SALE__ GIFT CARD<span>Already 50% OFF. CAN NOT be combined with any other discounts or promotions.</span><span style="color:#fff;font-weight:600;font-size:13px;margin-top:6px;line-height:1.4">That means nothing else that lowers the check: no 2-canvas deals, no 50% off shipping, no Groupons, no promo codes, no other discounts.</span><span style="color:#fff;font-size:16px;margin-top:6px">ADD 18% GRATUITY TO THE FULL CHECK</span></div>`;
 const saleWarn=d=>BFWARN.replace('__SALE__','BLACK FRIDAY');   // Cyber Monday cards use the same title, same rules
 // Mon Nov 30 to Wed Dec 2: Cyber Monday cards may not be on the list yet (remove once they're added)
-const cmPending=()=>{const d=new Date();return d>=new Date('2026-11-30T00:00:00-05:00')&&d<new Date('2026-12-03T00:00:00-05:00')};
+const cmPending=()=>false;   // Cyber Monday cards were added Dec 1
 function renderGift(){
   const {cards,zero}=GIFT,toast=GIFT.toast||[],inToast=new Set(toast.map(t=>t.card));
   const bf=(GIFT.bf||[]).filter(c=>!inToast.has(String(c.card).replace(/\D/g,'')));
@@ -1764,7 +1764,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612010630';
+const BUILD='202612010640';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
