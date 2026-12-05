@@ -1783,7 +1783,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051655';
+const BUILD='202612051700';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2357,8 +2357,7 @@ function depText(b){
     return `🎁 Giftory voucher${m?`: ${m[2].replace(' project',' tier')} for ${m[1]} artist${m[1]>1?'s':''}`:''}. Use the "Giftory" discount in Toast for that amount only. Charge anything extra as usual.`}
   if(b.source!=='FareHarbor') return d?`$${money(d)} credit from a cancelled booking`:'';
   if(!d) return 'No deposit paid on FareHarbor';
-  if(d>n*25+1) return `Paid in full on FareHarbor · $${money(d)}`;
-  if(Math.abs(d/25-Math.round(d/25))>0.01) return `$${money(d)} deposit paid on FareHarbor`;
+  if(d>n*25+1||Math.abs(d/25-Math.round(d/25))>0.01) return `$${money(d)} deposit paid on FareHarbor`;
   const k=Math.min(n,Math.round(d/25)), rest=n-k;
   const notes=(b.staffNote||'')+' '+(b.note||''),plus=/plus\s?1/i.test(notes),gold=/golden ticket/i.test(notes);
   return `${k} × $25 deposit paid`+(k>1?` ($${money(k*25)})`:'')+(rest>0?(plus?` · ${rest} paint${rest>1?'':'s'} the FREE 12×16 canvas (PLUS1)`:gold?` · ${rest} using a Golden Ticket`:` · ${rest} with no deposit`):'');
