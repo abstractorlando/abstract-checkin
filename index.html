@@ -1783,7 +1783,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051550';
+const BUILD='202612051600';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2303,11 +2303,12 @@ const OPEN={};   // which classes are expanded, per day|time (tap a class to ope
 function togCls(k){const el=document.querySelector(`[data-ck="${k}"]`);OPEN[k]=!(el&&el.classList.contains('open'));renderArrivals()}
 
 /* capacity tools inside the manifest (was the Capacity tab) */
-function dayTools(){const d=SCH;if(!d||d.date!==$('dt').value||SLOT)return'';const n=(d.notes||{})['*'],title=niceDate(d.date);
+function dayTools(){const d=SCH;if(!d||d.date!==$('dt').value||SLOT)return'';if(d.date<today())return'';const n=(d.notes||{})['*'],title=niceDate(d.date);
   if(!d.dayOpen)return `<div class="dtl"><span class="no">● ${d.holiday?'Closed for '+esc(d.holiday):'Online booking closed'}</span><button class="tl2" onclick="classNote('*')">📝 ${n?'Edit day note':'Day note'}</button><button class="btn main small" style="width:auto;margin-left:auto" onclick="setCap('*',${d.regular?'null':d.defaultCap})">Open this day</button>${n?`<span class="snote dn">📝 ${esc(n)}</span>`:''}</div>`;
   return `<div class="dtl"><span class="ok">● Online booking open</span><button class="tl2" onclick="copyLink('${esc(d.bookUrl||'')}')">🔗 Copy booking page link</button><button class="tl2" onclick="classNote('*')">📝 ${n?'Edit day note':'Day note'}</button><button class="tl2 rd" onclick="closeDayAsk()">Close whole day</button>${n?`<span class="snote dn">📝 ${esc(n)}</span>`:''}</div>`}
 async function closeDayAsk(){const v=await askChoice('Close '+niceDate(SCH.date)+'?','Nobody can book this day online. Bookings already made stay.',[{label:'Close whole day',value:1,main:1},{label:'Keep it open',value:0}]);if(v)setCap('*',0)}
-function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';const closed=c.cap===0,nt=(SCH.notes||{})[t];
+function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';if(dateTime(SCH.date,t)<=Date.now())return'';   // class already started: nothing to change
+  const closed=c.cap===0,nt=(SCH.notes||{})[t];
   return `<div class="ctl${closed?' off':''}"><span class="lb">SPOTS</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
     (c.link&&!closed?`<button class="tl2" onclick="copyLink('${esc(c.link)}')">🔗 Copy class link</button>`:'')+
     `<button class="tl2" onclick="classNote('${t}')">📝 ${nt?'Edit class note':'Class note'}</button>`+
@@ -2406,7 +2407,7 @@ function renderArrivals(){
         const tools='';
     return `${head}<div class="arrw"><button class="arr${(b.partyId&&!part(b))||off?' in':''}${picked&&picked.row===b.row?' sel':''}" onclick="viewBooking(${b.row})">
     <span class="t">${searching?`<small style="display:block;font-size:12px;color:var(--muted)">${b.date===today()?'Today':niceDate(b.date)}</small>${esc(b.time)}`:''}<span class="szp"><b>${b.size}</b>${b.size===1?'guest':'guests'}</span></span><span class="nm">${b.partyId?'✓ ':''}${esc(b.reservation)}${tag}${wine}${st}${gt}${hist}${ns}${dep}${snote}${gnote}${b.note?`<span class="gcom">💬 <b>Guest wrote:</b> “${esc(b.note)}”</span>`:''}</span></button>${tools}${act}</div>`});
-  $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&!SLOT?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
+  $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
     ''||'<p class="muted">No match.</p>';
   if(!searching){const cx=arrivals.filter(b=>isCx(b)&&(!SLOT||b.time===SLOT)).sort((a,b)=>tMin(a.time)-tMin(b.time));
     if(cx.length)$('arrivals').insertAdjacentHTML('beforeend',`<details class="cxl"><summary>Cancelled for this day (${cx.length})</summary>${cx.map(b=>{const [who,at]=(b.cancelBy||'').split('|');
