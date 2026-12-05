@@ -444,7 +444,7 @@
   <div id="mailAlert" class="newbar hide" style="background:#b26a00;cursor:default"></div>
   <!-- CHECK IN -->
   <section id="vNew">
-    <div class="vt mvt"><button type="button" class="on" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('day')">Capacity</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')">Big groups</button></div>
+    <div class="vt mvt"><button type="button" class="on" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('day')">Capacity</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')">Groups 8+</button></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <b style="font-size:17px" id="arrTitle">Arriving today</b>
@@ -516,7 +516,7 @@
     <div id="shipList"><p class="muted">Loading…</p></div>
   </section>
   <section id="vSched" class="hide">
-    <div class="vt mvt"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" id="vtDay" class="on" onclick="goMode('day')">Capacity</button><button type="button" id="vtWeek" onclick="goMode('week')">Week</button><button type="button" id="vtEv" onclick="goMode('events')">Big groups</button></div>
+    <div class="vt mvt"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" id="vtDay" class="on" onclick="goMode('day')">Capacity</button><button type="button" id="vtWeek" onclick="goMode('week')">Week</button><button type="button" id="vtEv" onclick="goMode('events')">Groups 8+</button></div>
     <div class="card" id="schedNav">
       <div class="daynav" style="margin:0">
         <button type="button" class="btn ghost small" onclick="schedShift(-1)" aria-label="Previous day">‹</button>
@@ -1775,7 +1775,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051535';
+const BUILD='202612051540';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
