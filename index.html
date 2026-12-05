@@ -72,7 +72,7 @@
   .dwrap{position:relative;display:block;flex:1;min-width:0}.dwrap input{color:transparent;-webkit-text-fill-color:transparent;display:block;width:100%;min-width:100%;-webkit-appearance:none;appearance:none;min-height:50px;margin:0}
   .dpick{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;padding:0;margin:0}
   .bgm{font:800 13px Poppins;letter-spacing:1px;color:var(--purp);margin:18px 0 8px}
-  .bgr{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;margin:0 0 10px}.bgr.soon{border-color:#e91e8c}.cp.bgon{background:#efeafd;color:var(--purp);border-color:#d9cff7}.bgr.busy{opacity:.5;pointer-events:none}
+  .bgr{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;margin:0 0 10px}.bgr.soon{border-color:#e91e8c}.cp.bgon{background:#efeafd;color:var(--purp);border-color:#d9cff7}.cp.bgfh{background:#fff4e6;color:#c2410c;border-color:#f5b68a}.bgr.busy{opacity:.5;pointer-events:none}
   .bgd{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;background:#f3f0fb;border-radius:14px;padding:8px 4px;color:var(--purp)}.bgd b{font-size:12px;letter-spacing:1px}.bgd big{font:800 26px Poppins;line-height:1.1}.bgd small{font-size:11px;font-weight:700;white-space:nowrap}
   .bgi{display:flex;flex-direction:column;gap:6px;min-width:0}.bgi>b{font-size:17px}.bgt{display:flex;gap:6px;flex-wrap:wrap}.bgev{background:#2d1b69;color:#fff}.bgsoon{background:#fde4f0;color:#c2185b}
   .mcal{max-width:420px}.mcal .mhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.mcal .mhd b{font:700 18px Poppins}
@@ -1783,7 +1783,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051645';
+const BUILD='202612051655';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2850,8 +2850,8 @@ async function loadBigGroups(){
     const ev=b.prepaid||/EVENT/i.test(b.staffNote||''),note=String(b.staffNote||b.note||'');
     h+=`<button type="button" class="card bgr${b.date<=soon?' soon':''}" onclick="openBigGroup(${b.row},'${b.date}',this)">
       <span class="bgd"><b>${dt.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</b><big>${d}</big><small>${esc(b.time)}</small></span>
-      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':b.source==='Website'?'<span class="cp bgon">BOOKED ONLINE</span>':b.source==='FareHarbor'?'<span class="cp bgon">FAREHARBOR</span>':b.source==='Giftory'?'<span class="cp bgon">GIFTORY</span>':''}${b.date===td?'<span class="cp op">TODAY</span>':b.date<=soon?'<span class="cp bgsoon">NEXT 2 WEEKS</span>':''}</span>
-      ${note?`<small class="muted">${esc(note.length>170?note.slice(0,170)+'…':note)}</small>`:''}</span></button>`});
+      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':b.source==='Website'?'<span class="cp bgon">BOOKED ONLINE</span>':b.source==='FareHarbor'?'<span class="cp bgfh">FAREHARBOR</span>':b.source==='Giftory'?'<span class="cp bgon">GIFTORY</span>':''}${b.date===td?'<span class="cp op">TODAY</span>':b.date<=soon?'<span class="cp bgsoon">NEXT 2 WEEKS</span>':''}</span>
+      ${b.source==='FareHarbor'&&b.deposit!==undefined?`<span class="dep fh" style="align-self:flex-start">💵 ${esc(depText(b))}</span>`:''}${note?`<small class="muted">${esc(note.length>170?note.slice(0,170)+'…':note)}</small>`:''}</span></button>`});
   $('schedBox').innerHTML=h}
 async function loadSched(){
   if(!$('schedDay').value)$('schedDay').value=today();
