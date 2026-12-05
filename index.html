@@ -702,7 +702,7 @@ let ME=null;
 async function loadMe(){if(!PIN)return;try{ME=await call('whoAmI')}catch(e){return}idleCheck();if(!ME)return;
   $('tabConc').classList.toggle('hide',!!ME.device);   // classroom iPads don't need it
   if(!ME.device)setTimeout(()=>{if(!CONC)loadConc()},2500);   // so the tab can show today's special tasks
-  $('whoBtn').textContent=ME.device?'🏫 '+String(ME.name).replace(/^Classroom /,''):'👤 '+String(ME.name).split(' ')[0];$('whoBtn').classList.remove('hide');showMailLeft(ME.owner?ME.emailsLeft:null)}
+  $('whoBtn').textContent=ME.device?'🏫 '+String(ME.name).replace(/^Classroom /,''):'👤 '+String(ME.name).split(' ')[0];$('whoBtn').classList.remove('hide');showMailLeft(ME.owner?ME.emailsLeft:null);try{if(arrivals.length)renderArrivals()}catch(e){}}
 /* Personal sign-ins (everyone except the classroom iPads) sign out on their own after 3 hours with no
    activity, and overnight, so the next person never works under someone else's name. */
 const IDLE_MS=3*36e5;
@@ -1783,7 +1783,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051620';
+const BUILD='202612051630';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2315,6 +2315,8 @@ function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';
     `<button class="tl2 rd${closed?' go':''}" onclick="setCap('${t}',${closed?SCH.defaultCap:0})">${closed?'Open class':'Close class'}</button>`+
     (nt?`<span class="snote dn">📝 ${esc(nt)}</span>`:'')+`</div>`}
 const CAPT={};
+// private booking links: only Moe, Aliana and Rachael (and any owner)
+function canPriv(){return !!(ME&&!ME.device&&(ME.owner||/^(moe|mohannad|aliana|rachael)\b/i.test(String(ME.name||''))))}
 function capType(t,el){const c=SCH.classes.find(x=>x.time===t);if(!c)return;const n=parseInt(el.value,10);if(isNaN(n)||n<0||n>99){el.value=c.cap;return}if(n===c.cap)return;clearTimeout(CAPT[t]);delete CAPT[t];setCap(t,n)}
 function capStep(t,d){const c=SCH.classes.find(x=>x.time===t);if(!c)return;const n=Math.max(0,Math.min(99,c.cap+d));if(n===c.cap)return;c.cap=n;
   const el=$('cap_'+t.replace(/\W/g,''));if(el)el.value=n;
@@ -2407,7 +2409,7 @@ function renderArrivals(){
         const tools='';
     return `${head}<div class="arrw"><button class="arr${(b.partyId&&!part(b))||off?' in':''}${picked&&picked.row===b.row?' sel':''}" onclick="viewBooking(${b.row})">
     <span class="t">${searching?`<small style="display:block;font-size:12px;color:var(--muted)">${b.date===today()?'Today':niceDate(b.date)}</small>${esc(b.time)}`:''}<span class="szp"><b>${b.size}</b>${b.size===1?'guest':'guests'}</span></span><span class="nm">${b.partyId?'✓ ':''}${esc(b.reservation)}${tag}${wine}${st}${gt}${hist}${ns}${dep}${snote}${gnote}${b.note?`<span class="gcom">💬 <b>Guest wrote:</b> “${esc(b.note)}”</span>`:''}</span></button>${tools}${act}</div>`});
-  $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
+  $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT&&canPriv()?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
     ''||'<p class="muted">No match.</p>';
   if(!searching){const cx=arrivals.filter(b=>isCx(b)&&(!SLOT||b.time===SLOT)).sort((a,b)=>tMin(a.time)-tMin(b.time));
     if(cx.length)$('arrivals').insertAdjacentHTML('beforeend',`<details class="cxl"><summary>Cancelled for this day (${cx.length})</summary>${cx.map(b=>{const [who,at]=(b.cancelBy||'').split('|');
