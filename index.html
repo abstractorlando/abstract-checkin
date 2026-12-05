@@ -1774,7 +1774,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051515';
+const BUILD='202612051520';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2044,7 +2044,7 @@ function openAddBooking(date,time){
     <label class="l">Day</label><input type="date" id="abDate" value="${date}" min="${today()}" onchange="AB_T='';abMode();abSlots()">
     <label class="l" style="margin-top:10px">Time</label><input type="hidden" id="abTime" value="${time||''}"><div id="abSlots" class="abs"><p class="muted">Loading open spots…</p></div>
     <label class="chk" id="abWalkRow" style="margin-top:12px"><input type="checkbox" id="abWalk" onchange="abMode()"> They're here now (walk-in, no card needed)</label>
-    <label class="chk hide" id="abPaidRow" style="margin-top:10px"><input type="checkbox" id="abPaid" onchange="abMode()"> 🔒 Event booked manually (no card needed) <span class="muted" style="font-size:12px">Owners only</span></label>
+    <label class="chk hide" id="abPaidRow" style="margin-top:10px"><input type="checkbox" id="abPaid" onchange="abMode()"> 🔒 No card needed (private event, or friends &amp; family) <span class="muted" style="font-size:12px">Owners only</span></label>
     <label class="l" style="margin-top:12px">Returning guest? <span class="muted">(optional)</span></label>
     <input id="abFind" type="search" placeholder="🔍 Name, phone or email" autocomplete="off" oninput="abSearch()">
     <div id="abFound"></div>
@@ -2146,7 +2146,7 @@ function abMode(){
   $('abNotifyRow').classList.toggle('hide',!(walk||pm||paid));
   $('abSub').textContent=walk?'Walk-in for today. No card needed. Next you\'ll pick FT or RG for each guest and print stickers.':'We\'ll send them a secure link to save a card (nothing is charged). Their spot is held for 15 minutes, so ask them to do it right away.';
   if(pm)$('abSub').textContent='Returning guest. Their card on file holds the spot, so they\'re confirmed right away.';
-  if(paid)$('abSub').textContent='Event booked manually. Confirmed right away, no card needed. Add any details in the note (paid by invoice, what each guest gets, etc.).';
+  if(paid)$('abSub').textContent='Confirmed right away, no card needed. For a private event, add the details in the team note (paid by invoice, what each guest gets, etc.).';
   $('abSave').textContent=walk?'Add & check in':paid?'Book event':pm?'Book with card on file':'Hold spot & send card link';
 }
 /* country codes: same list as the booking page */
@@ -2180,7 +2180,7 @@ async function saveAddBooking(force){
       if(confirm(`That class only has ${Math.max(0,r.left)} spot(s) left for ${d.size}. Add them anyway?`))return saveAddBooking(true);return}
     $('addModal').remove();setArrDay(d.date);if(SVIEW==='week'&&!$('vSched').classList.contains('hide'))loadSched();
     if(r.onFile){toast(`Booked ${titleCase(d.name)} · ${niceDate(d.date)} ${d.time} with their card on file ✓`,5000);return}
-    if(r.prepaid){toast(`Event booked: ${titleCase(d.name)} · ${niceDate(d.date)} ${d.time} · ${d.size} guests ✓`,5000);return}
+    if(r.prepaid){toast(`Booked (no card): ${titleCase(d.name)} · ${niceDate(d.date)} ${d.time} · ${d.size} guests ✓`,5000);return}
     if(!r.needsCard){
       // walk-in: go straight to check-in with their party filled in
       show('new');$('bkFilter').value='';SR=[];SLOT='';
@@ -2317,9 +2317,11 @@ function artistNames(g){return String(g||'').split(/\s*[,;\n]\s*/).map(x=>x.trim
 function artistsLabel(g){const n=artistNames(g).length;return n>1?`Artists (${n})`:'Artists'}
 function artistList(g){const a=artistNames(g);if(!a.length)return '';if(a.length===1)return esc(a[0]);
   return `<ol class="alist">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}
+// a booking an owner made with no card: a real event (big group or noted as an event) vs. friends & family
+function isEvent(b){return /(^|,|\|)prepaid/.test(b.addons||'')&&((+b.size||0)>=8||/EVENT/i.test((b.staffNote||'')+' '+(b.reservation||'')))}
 function depText(b){
   const d=+b.deposit||0, n=b.size||1;
-  if(/(^|,|\|)prepaid/.test(b.addons||'')) return 'Event · booked manually (no card)';
+  if(/(^|,|\|)prepaid/.test(b.addons||'')) return isEvent(b)?'Private event · paid separately (no card needed)':'Booked by an owner · no card needed';
   if(b.source==='Giftory'){const m=/(\d+) × (\$\d+ project)/.exec(b.staffNote||'');
     return `🎁 Giftory voucher${m?`: ${m[2].replace(' project',' tier')} for ${m[1]} artist${m[1]>1?'s':''}`:''}. Use the "Giftory" discount in Toast for that amount only. Charge anything extra as usual.`}
   if(b.source!=='FareHarbor') return d?`$${money(d)} credit from a cancelled booking`:'';
@@ -2354,7 +2356,7 @@ function renderArrivals(){
   const _rows=list.map(b=>{
     const off=!live(b);
     const head='';
-    const tag=b.source==='Giftory'?' <span class="tag GF">GIFTORY</span>':b.source==='Website'?' <span class="tag WEB">WEB</span>':b.source==='FareHarbor'?' <span class="tag FH">FAREHARBOR</span>':b.source==='Staff'?` <span class="tag WEB">${/walkin/.test(b.addons||'')?'WALK-IN':/prepaid/.test(b.addons||'')?'EVENT':'BOOKED BY TEAM'}</span>`:'';
+    const tag=b.source==='Giftory'?' <span class="tag GF">GIFTORY</span>':b.source==='Website'?' <span class="tag WEB">WEB</span>':b.source==='FareHarbor'?' <span class="tag FH">FAREHARBOR</span>':b.source==='Staff'?` <span class="tag WEB">${/walkin/.test(b.addons||'')?'WALK-IN':/prepaid/.test(b.addons||'')?(isEvent(b)?'EVENT':'OWNER BOOKED'):'BOOKED BY TEAM'}</span>`:'';
     const wine=!/wine/.test(b.addons||'')?'':/gwine/.test(b.addons)?' <span class="tag WINE">🍾 WINE · GIFTORY</span>':/\|paid\|/.test(b.addons)?' <span class="tag WINE">🍾 WINE PAID</span>':/refunded/.test(b.addons)?'':' <span class="tag WINE">🍾 WINE · collect $30</span>';
     const dep=!depText(b)?'':b.source==='Giftory'?`<span class="dep gf">${esc(depText(b))}</span>`:`<span class="dep${b.source==='FareHarbor'?' fh':''}">💵 ${esc(depText(b))}</span>`;
     const started=dateTime(b.date,b.time)+60*6e4<Date.now();
@@ -2568,7 +2570,7 @@ function fmtWhen(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleString(
 function viewBooking(row){
   const b=bookingByRow(row);if(!b)return;closeBk();
   const k=encodeURIComponent(b.key),g=b.guest||{},needCard=b.status==='Needs card',active=(b.status==='Confirmed'||needCard)&&!b.partyId;
-  const src=b.source==='Website'?'Website':b.source==='FareHarbor'?'FareHarbor'+(b.fhId?' #'+esc(b.fhId):''):b.source==='Staff'?(/walkin/.test(b.addons||'')?'Walk-in':/prepaid/.test(b.addons||'')?'Event booked by the team':'Booked by the team'):esc(b.source);
+  const src=b.source==='Website'?'Website':b.source==='FareHarbor'?'FareHarbor'+(b.fhId?' #'+esc(b.fhId):''):b.source==='Staff'?(/walkin/.test(b.addons||'')?'Walk-in':/prepaid/.test(b.addons||'')?(isEvent(b)?'Private event booked by an owner':'Booked by an owner (no card needed)'):'Booked by the team'):esc(b.source);
   const wine=!/wine/.test(b.addons||'')?'':/\|paid\|/.test(b.addons)?'🍾 Sparkling wine · paid online':/refunded/.test(b.addons)?'🍾 Sparkling wine · refunded':'🍾 Sparkling wine · collect $30 at the studio';
   const st=b.partyId?'✓ Checked in':b.status==='Confirmed'?'Booked':needCard?(cardLate(b)?'No card added · spot released':'Waiting for their card · held until '+new Date(new Date(b.created).getTime()+CARD_MIN*6e4).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})):b.status;
   const ph=b.phone?`<a href="sms:${esc(b.phone.replace(/[^\d+]/g,''))}">${esc(fmtPhone(b.phone))}</a>`:'—';
@@ -2801,10 +2803,10 @@ async function loadBigGroups(){
   const td=today(),soon=ymd(new Date(Date.now()+14*864e5));let mo='',h=`<p class="muted" style="margin:4px 0 10px">Every booking of 8 or more guests in the next 4 months. Tap one to open that day.</p>`;
   L.forEach(b=>{const [y,m,d]=b.date.split('-').map(Number),dt=new Date(y,m-1,d),mk=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'});
     if(mk!==mo){mo=mk;h+=`<h3 class="bgm">${esc(mk.toUpperCase())}</h3>`}
-    const ev=b.prepaid||/PRIVATE EVENT|EVENT/i.test(b.staffNote||''),note=String(b.staffNote||b.note||'');
+    const ev=b.prepaid||/EVENT/i.test(b.staffNote||''),note=String(b.staffNote||b.note||'');
     h+=`<button type="button" class="card bgr${b.date<=soon?' soon':''}" onclick="SLOT='${esc(b.time)}';setArrDay('${b.date}');show('new');window.scrollTo(0,0)">
       <span class="bgd"><b>${dt.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</b><big>${d}</big><small>${esc(b.time)}</small></span>
-      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':''}${b.date===td?'<span class="cp op">TODAY</span>':b.date<=soon?'<span class="cp bgsoon">NEXT 2 WEEKS</span>':''}${b.status==='Needs card'?'<span class="cp ov">NEEDS CARD</span>':''}</span>
+      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':''}${b.date===td?'<span class="cp op">TODAY</span>':b.date<=soon?'<span class="cp bgsoon">NEXT 2 WEEKS</span>':''}</span>
       ${note?`<small class="muted">${esc(note.length>170?note.slice(0,170)+'…':note)}</small>`:''}</span></button>`});
   $('schedBox').innerHTML=h}
 async function loadSched(){
