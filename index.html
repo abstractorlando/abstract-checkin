@@ -431,7 +431,7 @@
     <button id="tabToday" onclick="show('today')"><i>🎨</i><span>Visits</span></button>
     <button id="tabFind" onclick="show('find')"><i>⌂</i><span>Pickup</span></button>
     <button id="tabShip" onclick="show('ship')"><i>📦</i><span>Shipping<b id="shipBadge" class="tbadge hide"></b></span></button>
-    <button id="tabSched" onclick="show('sched')"><i>▦</i><span>Schedule</span></button>
+    <button id="tabSched" style="display:none" onclick="show('sched')"><i>▦</i><span>Schedule</span></button>
     <button id="tabConc" class="hide" onclick="show('conc')"><i>✓</i><span>Concierge</span><b id="concN" class="tabn hide"></b></button>
     <button id="tabBar" onclick="show('bar')"><i>🖌</i><span>Instructor</span></button>
   </nav>
@@ -444,6 +444,7 @@
   <div id="mailAlert" class="newbar hide" style="background:#b26a00;cursor:default"></div>
   <!-- CHECK IN -->
   <section id="vNew">
+    <div class="vt mvt"><button type="button" class="on" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('day')">Capacity</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')">Big groups</button></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <b style="font-size:17px" id="arrTitle">Arriving today</b>
@@ -515,7 +516,7 @@
     <div id="shipList"><p class="muted">Loading…</p></div>
   </section>
   <section id="vSched" class="hide">
-    <div class="vt"><button id="vtDay" class="on" onclick="setSchedView('day')">Day</button><button id="vtWeek" onclick="setSchedView('week')">Week</button><button id="vtEv" onclick="setSchedView('events')">Big groups</button></div>
+    <div class="vt mvt"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" id="vtDay" class="on" onclick="goMode('day')">Capacity</button><button type="button" id="vtWeek" onclick="goMode('week')">Week</button><button type="button" id="vtEv" onclick="goMode('events')">Big groups</button></div>
     <div class="card" id="schedNav">
       <div class="daynav" style="margin:0">
         <button type="button" class="btn ghost small" onclick="schedShift(-1)" aria-label="Previous day">‹</button>
@@ -737,7 +738,7 @@ function nearestTime(){
 /* ---------- tabs ---------- */
 function show(v){document.body.classList.toggle('wide',v==='sched'&&SVIEW==='week');if(v!=='bar')document.body.classList.remove('barwide');
   ['new','today','find','ship','sched','conc','bar'].forEach(k=>{$('v'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==v);$('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===v)});
-  if(v==='sched')loadSched();
+  if(v==='sched'){$('tabNew').classList.add('on');loadSched()}
   if(v==='today')loadDay(); if(v==='new')loadArrivals(); if(v==='find')$('q').focus();
   if(v==='ship')loadShip();
   if(v==='conc')loadConc();
@@ -1774,7 +1775,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051520';
+const BUILD='202612051530';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2776,6 +2777,11 @@ let SCH=null;
 function schedShift(n){if(SVIEW==='week')n*=7;const [y,m,d]=$('schedDay').value.split('-').map(Number);const x=new Date(y,m-1,d+n);
   $('schedDay').value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');loadSched()}
 let SVIEW='day';
+function goMode(m){
+  if(m==='list'){const d=$('schedDay').value;show('new');if(d&&d!==$('arrDay').value)setArrDay(d);return}
+  if($('arrDay').value)$('schedDay').value=$('arrDay').value;
+  SVIEW=m;$('vtDay').classList.toggle('on',m==='day');$('vtWeek').classList.toggle('on',m==='week');$('vtEv').classList.toggle('on',m==='events');$('schedNav').classList.toggle('hide',m==='events');
+  show('sched');window.scrollTo(0,0)}
 function setSchedView(v){SVIEW=v;document.body.classList.toggle('wide',v==='week');$('vtDay').classList.toggle('on',v==='day');$('vtWeek').classList.toggle('on',v==='week');$('vtEv').classList.toggle('on',v==='events');$('schedNav').classList.toggle('hide',v==='events');loadSched()}
 function ymd(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function weekStart(d){const [y,m,dd]=d.split('-').map(Number);const x=new Date(y,m-1,dd);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)}
