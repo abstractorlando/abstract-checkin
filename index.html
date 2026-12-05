@@ -1770,7 +1770,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051105';
+const BUILD='202612051058';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -1996,7 +1996,7 @@ function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'
 function openMonthCal(){const v=$('arrDay').value||today();MCAL_YM=v.slice(0,7);
   const m=document.createElement('div');m.className='modal';m.id='mcalModal';
   m.innerHTML=`<div class="mbox mcal"><div class="mhd"><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(-1)" aria-label="Previous month">‹</button><b id="mcalTitle"></b><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(1)" aria-label="Next month">›</button></div>
-    <div class="mgrid" id="mcalGrid"></div><p class="muted" style="font-size:12px;margin:10px 0 0"><span style="font:700 10px Poppins;color:#c2185b;background:#fde4f0;border-radius:999px;padding:1px 6px">12</span> = guests booked that day</p>
+    <div class="mgrid" id="mcalGrid"></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn ghost" onclick="$('mcalModal').remove()">Close</button><button type="button" class="btn" onclick="$('mcalModal').remove();SLOT='';setArrDay(today())">Today</button></div></div>`;
   document.body.appendChild(m);renderMonthCal()}
 function mcalShift(n){const [y,mo]=MCAL_YM.split('-').map(Number);const d=new Date(y,mo-1+n,1);MCAL_YM=ymd(d).slice(0,7);renderMonthCal()}
