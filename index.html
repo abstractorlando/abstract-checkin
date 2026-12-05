@@ -427,7 +427,7 @@
   <button class="gear who hide" id="whoBtn" onclick="switchUser()" title="Signed in on this device. Tap to switch."></button>
   <button class="gear" onclick="openSettings()" aria-label="Settings" title="Settings">⚙︎</button>
   <nav>
-    <button id="tabNew" class="on" onclick="show('new')"><i>📋</i><span>Manifest</span></button>
+    <button id="tabNew" class="on" onclick="show('new')"><i>📋</i><span>Calendar</span></button>
     <button id="tabToday" onclick="show('today')"><i>🎨</i><span>Visits</span></button>
     <button id="tabFind" onclick="show('find')"><i>⌂</i><span>Pickup</span></button>
     <button id="tabShip" onclick="show('ship')"><i>📦</i><span>Shipping<b id="shipBadge" class="tbadge hide"></b></span></button>
@@ -520,7 +520,7 @@
     <div class="card" id="schedNav">
       <div class="daynav" style="margin:0">
         <button type="button" class="btn ghost small" onclick="schedShift(-1)" aria-label="Previous day">‹</button>
-        <input id="schedDay" type="date" onchange="loadSched()">
+        <span style="position:relative;display:block;flex:1;min-width:0"><input id="schedDay" style="width:100%" type="date" onchange="loadSched()"><button type="button" class="dpick" onclick="openMonthCal('sched')" aria-label="Pick a day"></button></span>
         <button type="button" class="btn ghost small" onclick="schedShift(1)" aria-label="Next day">›</button>
         <button type="button" class="btn ghost small" onclick="$('schedDay').value=today();loadSched()">Today</button>
       </div>
@@ -1775,7 +1775,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051530';
+const BUILD='202612051535';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -1996,20 +1996,21 @@ function syncDates(){['arrDay','dayPick'].forEach(id=>{const l=$(id+'Lbl'),v=$(i
 function setArrDay(d){if(!d)return;$('dt').value=d;$('arrDay').value=d;syncDates();fillTimes($('tm'),d,$('tm').value);
   $('arrTitle').textContent=d===today()?'Arriving today':'Arriving '+niceDate(d);picked=null;arrivals=[];loadArrivals()}
 /* Manifest calendar: a month view with the number of guests booked under each day */
-const MCAL={};let MCAL_YM='';
-function openMonthCal(){const v=$('arrDay').value||today();MCAL_YM=v.slice(0,7);
+const MCAL={};let MCAL_YM='',MCAL_FOR='arr';
+function openMonthCal(forBox){MCAL_FOR=forBox==='sched'?'sched':'arr';const v=$(MCAL_FOR==='sched'?'schedDay':'arrDay').value||today();MCAL_YM=v.slice(0,7);
   const m=document.createElement('div');m.className='modal';m.id='mcalModal';
   m.innerHTML=`<div class="mbox mcal"><div class="mhd"><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(-1)" aria-label="Previous month">‹</button><b id="mcalTitle"></b><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(1)" aria-label="Next month">›</button></div>
     <div class="mgrid" id="mcalGrid"></div>
-    <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn ghost" onclick="$('mcalModal').remove()">Close</button><button type="button" class="btn" onclick="$('mcalModal').remove();SLOT='';setArrDay(today())">Today</button></div></div>`;
+    <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn ghost" onclick="$('mcalModal').remove()">Close</button><button type="button" class="btn" onclick="mcalPick(today())">Today</button></div></div>`;
   document.body.appendChild(m);renderMonthCal()}
+function mcalPick(k){$('mcalModal').remove();if(MCAL_FOR==='sched'){$('schedDay').value=k;loadSched()}else{SLOT='';setArrDay(k)}}
 function mcalShift(n){const [y,mo]=MCAL_YM.split('-').map(Number);const d=new Date(y,mo-1+n,1);MCAL_YM=ymd(d).slice(0,7);renderMonthCal()}
 function renderMonthCal(){if(!$('mcalGrid'))return;const [y,mo]=MCAL_YM.split('-').map(Number),first=new Date(y,mo-1,1),start=new Date(y,mo-1,1-first.getDay());
   $('mcalTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  const sel=$('arrDay').value,td=today(),counts=MCAL[MCAL_YM];let h='SMTWTFS'.split('').map(c=>`<div class="mwd">${c}</div>`).join('');
+  const sel=$(MCAL_FOR==='sched'?'schedDay':'arrDay').value,td=today(),counts=MCAL[MCAL_YM];let h='SMTWTFS'.split('').map(c=>`<div class="mwd">${c}</div>`).join('');
   for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),c=counts&&counts[k];
     if(i>=35&&d.getMonth()!==mo-1)break;
-    h+=`<button type="button" class="dd${d.getMonth()!==mo-1?' other':''}${k===td?' today':''}${k===sel?' sel':''}${counts&&c===undefined?' closed':''}" onclick="$('mcalModal').remove();SLOT='';setArrDay('${k}')">${d.getDate()}<small>${!counts?'·':c===undefined?'':c}</small></button>`}
+    h+=`<button type="button" class="dd${d.getMonth()!==mo-1?' other':''}${k===td?' today':''}${k===sel?' sel':''}${counts&&c===undefined?' closed':''}" onclick="mcalPick('${k}')">${d.getDate()}<small>${!counts?'·':c===undefined?'':c}</small></button>`}
   $('mcalGrid').innerHTML=h;if(!counts)loadMonthCounts(MCAL_YM)}
 async function loadMonthCounts(ym){if(MCAL[ym]||MCAL['_'+ym])return;MCAL['_'+ym]=1;const [y,mo]=ym.split('-').map(Number),first=new Date(y,mo-1,1);
   const last=new Date(y,mo,0),starts=[];for(let d=new Date(y,mo-1,1-first.getDay());d<=last;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7))starts.push(ymd(d));
