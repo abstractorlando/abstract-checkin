@@ -1770,7 +1770,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051105';
+const BUILD='202612051345';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -1992,7 +1992,6 @@ function setArrDay(d){if(!d)return;$('dt').value=d;$('arrDay').value=d;syncDates
   $('arrTitle').textContent=d===today()?'Arriving today':'Arriving '+niceDate(d);picked=null;arrivals=[];loadArrivals()}
 /* Manifest calendar: a month view with the number of guests booked under each day */
 const MCAL={};let MCAL_YM='';
-function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function openMonthCal(){const v=$('arrDay').value||today();MCAL_YM=v.slice(0,7);
   const m=document.createElement('div');m.className='modal';m.id='mcalModal';
   m.innerHTML=`<div class="mbox mcal"><div class="mhd"><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(-1)" aria-label="Previous month">‹</button><b id="mcalTitle"></b><button type="button" class="btn ghost small" style="width:auto" onclick="mcalShift(1)" aria-label="Next month">›</button></div>
@@ -2585,7 +2584,7 @@ function viewBooking(row){
   const main=b.partyId?btn('See their check-in',`closeBk();openParty('${b.partyId}','${b.date}')`,'main')
     :active?btn('Check in this party',`closeBk();pick(${b.row})`,'main'):'';
   const acts=active?[btn('Reschedule',`openMove('${k}')`),btn('Cancel',`staffAct('${k}','cancel')`),btn('No-show',`staffAct('${k}','noshow')`)]
-    :!b.partyId?[btn('Undo · put back on the list',`staffAct('${k}','restore')`)]:[];
+    :!b.partyId?[...(/Cancel/.test(b.status)?[btn('Reschedule to another day',`openMove('${k}')`,'main')]:[]),btn('Undo · put back on the list',`staffAct('${k}','restore')`)]:[];
   if(needCard&&!b.partyId)acts.unshift(btn('Resend card link',`resendCard('${k}')`),btn('Guest is here: enter card',`openCardPage('${k}')`));
   if(!b.partyId&&b.status!=='Cancelled')acts.unshift(btn('✏️ Edit party',`editParty('${k}')`));
   acts.push(btn(b.staffNote?'Edit team note':'Add team note',`editNote('${k}')`));
