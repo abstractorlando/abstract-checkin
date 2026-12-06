@@ -1718,7 +1718,13 @@ function patchView(mut){
   try{mut(dayData);cset('day_'+$('dayPick').value,{list:dayData,bk:DAYBK});renderParties(dayData,$('dayList'),true)}catch(e){return refreshView()}
   loadDay(true);
 }
-const swapGuests=up=>list=>(up||[]).forEach(u=>{const i=list.findIndex(g=>g.row===u.row);if(i>=0)list[i]=Object.assign({},list[i],u)});
+// Changes just saved on this iPad win over a list that was already on its way (an older copy could make them "disappear")
+const VPEND={};
+function keepPending(list){const now=Date.now();Object.keys(VPEND).forEach(r=>{const p=VPEND[r];if(now-p.t>120000){delete VPEND[r];return}
+  const i=list.findIndex(g=>g.row===+r);if(i<0)return;const same=Object.keys(p.g).every(k=>JSON.stringify(list[i][k])===JSON.stringify(p.g[k]));
+  if(same&&now-p.t>15000)delete VPEND[r];else list[i]=Object.assign({},list[i],p.g)});return list}
+const swapGuests=up=>{(up||[]).forEach(u=>{if(u&&u.row)VPEND[u.row]={g:u,t:Date.now()}});return swapGuestsRaw(up)};
+const swapGuestsRaw=up=>list=>(up||[]).forEach(u=>{const i=list.findIndex(g=>g.row===u.row);if(i>=0)list[i]=Object.assign({},list[i],u)});
 /* checked in by mistake (or a test booking): take the whole party back out of Visits */
 async function undoCheckIn(id){
   const p=parties[id]||[],f=p[0];if(!f)return;
@@ -1739,9 +1745,9 @@ async function ciSearch(){const q=$('ciQ').value.trim();if(q.length<2){loadDay()
 async function loadDay(quiet){
   if($('ciQ')&&$('ciQ').value.trim().length>=2){if(!quiet)ciSearch();return}
   const d0=$('dayPick').value;
-  if(!quiet){const c=cget('day_'+d0);if(c){dayData=c.list;DAYBK=c.bk;renderParties(c.list,$('dayList'),true)}else $('dayList').innerHTML='<p class="muted">Loading…</p>'}
+  if(!quiet){const c=cget('day_'+d0);if(c){dayData=keepPending(c.list);DAYBK=c.bk;renderParties(c.list,$('dayList'),true)}else $('dayList').innerHTML='<p class="muted">Loading…</p>'}
   try{
-    const [r1,r2]=await callBatch([['getDay',[d0]],['getBookings',[d0]]]);if(!r1.ok)throw new Error(r1.error);const list=r1.data,bk=r2&&r2.ok?r2.data:DAYBK;   // one trip
+    const [r1,r2]=await callBatch([['getDay',[d0]],['getBookings',[d0]]]);if(!r1.ok)throw new Error(r1.error);const list=keepPending(r1.data),bk=r2&&r2.ok?r2.data:DAYBK;   // one trip
     if(d0!==$('dayPick').value)return;
     cset('day_'+d0,{list,bk});
     if(JSON.stringify(list)===JSON.stringify(dayData)&&JSON.stringify(bk)===JSON.stringify(DAYBK)&&document.querySelector('#dayList .party'))return;
@@ -1783,7 +1789,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612051700';
+const BUILD='202612061510';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
