@@ -1789,7 +1789,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612070830';
+const BUILD='202612070955';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2481,10 +2481,13 @@ function dateTime(d,t){const [y,m,dd]=d.split('-').map(Number);let [hh,mm]=t.spl
 async function staffAct(k,action){
   const b=bookingByKey(k);if(!b)return;const web=b.source==='Website'&&b.email;let email=false;
   if(action==='noshow'&&b.card&&b.bookingId){closeBk();return feeDecision({bookingId:b.bookingId,reservation:b.reservation,date:b.date,time:b.time,size:b.size,kind:'noshow'},true)}
-  if(action==='noshow'&&!confirm(`Mark ${b.reservation} as a NO-SHOW?`+(b.card?`\n\nYou'll then see a button to charge the $${FEE_PER_GUEST*b.size} no-show fee.`:'')))return;
+  if(action==='noshow'&&!(await askChoice(`Mark ${b.reservation} as a no-show?`,b.card?`You'll then see a button to charge the $${FEE_PER_GUEST*b.size} no-show fee.`:'Party of '+b.size+'.',[{label:'Yes, no-show',value:1,main:true},{label:'Go back',value:0}])))return;
   const late=(dateTime(b.date,b.time)-Date.now())/36e5<24&&b.card&&b.bookingId&&b.source!=='FareHarbor';
-  if(action==='cancel'){if(!confirm(late?`Cancel ${b.reservation}'s booking (party of ${b.size})?\n\nThis is within 24 hours of class, so it's a LATE cancel. Next you'll choose to charge or waive the $${FEE_PER_GUEST*b.size} fee.`:`Cancel ${b.reservation}'s booking (party of ${b.size})?\nTheir spots open up again. No fee is charged.`))return;
-    if(web)email=await askChoice(`Let ${b.reservation} know?`,'Send them a message that their booking is cancelled.',[{label:'Yes, let them know',value:true,main:true},{label:'No message',value:false}])}
+  if(action==='cancel'){   // one box: confirm + whether to text them
+    const why=late?`It's within 24 hours of class, so it's a late cancel. Next you'll choose to charge or waive the $${FEE_PER_GUEST*b.size} fee.`:'Their spots open up again. No fee is charged.';
+    const v=await askChoice(`Cancel ${b.reservation}'s booking? (party of ${b.size})`,why,
+      (web?[{label:'Cancel and text them',value:'text',main:true},{label:'Cancel, no message',value:'quiet'}]:[{label:'Cancel booking',value:'quiet',main:true}]).concat([{label:'Keep the booking',value:null}]));
+    if(!v)return;email=v==='text'}
   let refund=true;
   if(action==='cancel'&&/\|paid\|/.test(b.addons||'')){
     const hrs=(dateTime(b.date,b.time)-Date.now())/36e5;
