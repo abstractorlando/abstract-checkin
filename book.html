@@ -321,7 +321,7 @@ function call(fn,...args){const _b=busyStart(),t0=performance.now();return call0
 function call0(fn,...args){
   return fetch(API_URL,{method:'POST',body:JSON.stringify({public:true,fn,args}),redirect:'follow',credentials:'omit'})
     .then(r=>r.json(),()=>{throw new Error('Connection problem. Please try again.')})
-    .then(j=>{if(!j.ok){if(j.error==='LATE_FEE_REQUIRED'){if(mine){mine.late=true;renderMine()}throw new Error('Your class is now less than 24 hours away, so a late-change fee applies. Please try again to see the amount.')}throw new Error(j.error)}return j.data});
+    .then(j=>{if(!j.ok){if(j.error==='LATE_FEE_REQUIRED'){if(mine){mine.late=true;renderMine()}throw new Error('Your class is now less than 24 hours away, so a late-change fee applies. Please try again to see the amount.')}throw Object.assign(new Error(j.error),{server:true})}return j.data});
 }
 function dObj(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function niceDate(s){return dObj(s).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}
@@ -772,7 +772,18 @@ Your current class is less than ${AV.lateHours} hours away, so a late-change fee
 /* ---------- start ---------- */
 async function loadAvailability(){
   const pcode=new URLSearchParams(location.search).get('p')||'';
-  try{AV=pcode?await call('availability',pcode):await call('availability');}catch(e){$('calWrap').innerHTML=`<p class="closed">${esc(e.message)}</p>`;return}
+  /* If the booking system doesn't answer, quietly try again (after 1s, then 3s) while "Loading open days…" stays up.
+     Only after 3 failed tries does the guest see a message, with a Try again button. */
+  let lastErr=null;
+  for(const wait of [0,1000,3000]){
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    try{AV=pcode?await call('availability',pcode):await call('availability');lastErr=null;break}catch(e){lastErr=e}
+  }
+  if(lastErr){
+    const msg=pcode&&lastErr.server?esc(lastErr.message):'We couldn\'t load the calendar just now.';
+    $('calWrap').innerHTML=`<p class="closed">${msg}<br><button type="button" class="ghost" id="calRetry" style="margin:10px 0 4px">Try again</button><br>Or text us at <a href="sms:+16893488239">(689) 348-8239</a> and we'll find you a spot.</p>`;
+    $('calRetry').onclick=()=>{$('calWrap').innerHTML='<p class="muted">Loading open days…</p>';loadAvailability()};
+    return}
   if(AV.private){$('heroTitle').textContent=AV.private.name?`Book your private experience`:'Book your private experience';
     $('heroSub').textContent=AV.private.name?`This class is reserved for ${AV.private.name}.`:'This class is reserved for your group.';
     if(!sel.date&&AV.days[0]){sel.date=AV.days[0].date;sel.time=AV.days[0].times[0].time}}
