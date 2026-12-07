@@ -1789,7 +1789,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612070745';
+const BUILD='202612070750';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2820,8 +2820,8 @@ function reSched(){if(SCH&&$('dt')&&SCH.date===$('dt').value)renderArrivals();if
 function schedShift(n){if(SVIEW==='week')n*=7;const [y,m,d]=$('schedDay').value.split('-').map(Number);const x=new Date(y,m-1,d+n);
   $('schedDay').value=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');loadSched()}
 let SVIEW='week';
-// Upcoming groups: refresh on its own every 30 seconds while it's on screen, so new 8+ bookings show up
-setInterval(()=>{try{if(SVIEW==='events'&&!$('vSched').classList.contains('hide')&&!document.hidden&&!document.querySelector('.modal'))loadBigGroups(true)}catch(e){}},30000);
+// Upcoming groups: refresh on its own every 5 minutes while it's on screen, so new 8+ bookings show up
+setInterval(()=>{try{if(SVIEW==='events'&&!$('vSched').classList.contains('hide')&&!document.hidden&&!document.querySelector('.modal'))loadBigGroups(true)}catch(e){}},300000);
 function goMode(m){
   if(m==='list'||m==='day'){const d=$('schedDay').value;show('new');if(d&&d!==$('arrDay').value)setArrDay(d);return}
   if($('arrDay').value)$('schedDay').value=$('arrDay').value;
