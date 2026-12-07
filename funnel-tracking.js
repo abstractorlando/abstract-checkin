@@ -18,7 +18,7 @@
  *   bk_50_continue_tapped    tapped Continue
  *   bk_55_payment_shown      card form was shown (hold placed)
  *   payment_card_complete    card fields filled in           (existing event name)
- *   bk_60_agree_checked      ticked the cancellation policy box
+ *   bk_60_agree_checked      agreed to the cancellation policy (since Dec 2026: tapped "Agree & confirm")
  *   add_payment_info         tapped Confirm / Book            (existing event name)
  *   bk_65_back_to_details    tapped Back from the card step
  *   bk_99_booked_screen      saw the "You're booked" screen
@@ -116,6 +116,8 @@
       if (b.id === 'book') {
         var a = g('agree');
         if (a && !a.checked) { err('agree_missing'); return; }
+        // Dec 2026: no checkbox any more. Tapping "Agree & confirm" is the agreement, so the funnel step still fills in.
+        if (a && a.hidden) step('60_agree_checked');
         var guests = partySize() || 1;
         var per = (typeof AVG_SPEND_PER_GUEST === 'number') ? AVG_SPEND_PER_GUEST : 100;
         step('70_book_tapped', { event: 'add_payment_info', repeat: true, params: { currency: 'USD', value: guests * per } });

@@ -75,6 +75,8 @@
   .walkin{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
   .policy{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.5;margin:16px 0}
   .policy b{color:var(--purp)}
+  .reassure{margin:6px 0 0;font-size:15px;font-weight:600;color:#0b7a3e}
+  .agreeLine{font-size:14px;line-height:1.45;margin:12px 2px 0;color:#555}
   .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:500;line-height:1.45;cursor:pointer}
   .chk input{width:22px;height:22px;flex:none;margin-top:2px}
   .go{width:100%;border:0;border-radius:999px;background:var(--mag);color:#fff;font:800 19px Poppins;min-height:60px;cursor:pointer;margin-top:16px}
@@ -186,6 +188,7 @@
       <div class="card" style="padding:14px 16px"><div class="chip"><span id="chip2"></span><a href="#" id="chg2">Change</a></div></div>
       <div class="card" id="detailsCard">
         <h2 style="margin:0;font-size:18px">Your details</h2>
+        <p class="reassure">Takes about 30 seconds. No payment today.</p>
         <label class="l" for="name">Full name</label><input id="name" autocomplete="name" autocapitalize="words" placeholder="First and last name">
         <label class="l" for="phone">Mobile number</label>
         <div class="phonerow"><select id="cc" aria-label="Country code"></select>
@@ -212,10 +215,10 @@
         <div id="pay"></div>
         <p class="lock" style="text-align:left">🔒 Card secured by Stripe. We never see your card number.</p>
         <div class="policy" id="policyText"></div>
-        <label class="chk"><input type="checkbox" id="agree"> <span id="agreeText"></span></label>
+        <input type="checkbox" id="agree" checked hidden><p class="agreeLine" id="agreeText"></p>
         <p class="err" id="err2"></p>
       </div>
-      <div class="bar"><button class="go" id="book">Confirm my reservation</button><button class="ghost" id="back">Back</button></div>
+      <div class="bar"><button class="go" id="book">Agree &amp; confirm</button><button class="ghost" id="back">Back</button></div>
     </div>
   </section>
 
@@ -446,6 +449,7 @@ $('noteLink').onclick=e=>{e.preventDefault();$('noteLink').classList.add('hide')
 // (a parent booking for their child, or someone booking for a friend).
 function renderNames(){
   if(GF)return renderGfNames();
+  if(AV&&AV.namesByText){$('guestNames').innerHTML=size>1?'<p class="hint" style="margin:14px 0 0">We\'ll text you after booking to get everyone\'s first names, so we can label their art.</p>':'';return}
   const box=$('guestNames'),old=[...box.querySelectorAll('.gn')].map(x=>({n:x.value,e:x.dataset.edited})),first=$('name').value.trim().split(/\s+/)[0]||'';
   box.innerHTML=`<label class="l">Who is creating? <span class="muted">(Names)</span></label><div class="row">`+Array.from({length:size},(_,i)=>{const o=old[i]||{},n=i===0&&o.e!=='1'?first:(o.n||'');
     return `<input class="gn" placeholder="Artist ${i+1}" value="${esc(n)}" data-edited="${i===0?(o.e||0):1}" autocapitalize="words" oninput="this.classList.remove('bad');this.dataset.edited='1'">`}).join('')+'</div>';
@@ -471,7 +475,7 @@ function checkDetails(who){
   return {name,phone,email};
 }
 ['name','phone','email'].forEach(k=>$(k).addEventListener('input',()=>{$(k).classList.remove('bad');$('err1').textContent=''}));
-function payText(){const x=addonTotal();$('book').textContent=x?`Confirm & pay $${x}`:'Confirm my reservation';
+function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${x}`:'Agree & confirm';
   const due=$('dueToday');if(due)due.textContent='$'+x;
   const h=AV.lateHours,fee=AV.feePerGuest;
   $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged today.`:'Nothing is charged today.'}
@@ -491,14 +495,14 @@ $('toPay').onclick=async()=>{
   if(GF)return gfBook();
   $('err1').textContent='';
   const d=checkDetails('your');if(!d)return;
-  const nb=[...$('guestNames').querySelectorAll('.gn')],missing=nb.filter(i=>!i.value.trim());
+  const byText=AV&&AV.namesByText&&!GF,nb=byText?[]:[...$('guestNames').querySelectorAll('.gn')],missing=nb.filter(i=>!i.value.trim());
   if(missing.length){missing.forEach(i=>i.classList.add('bad'));missing[0].focus();return $('err1').textContent=`Please add the first name of everyone creating (${missing.length} missing).`}
-  const guests=nb.map(i=>i.value.trim()),note=$('note').value.trim();
+  const guests=byText?[fullName().split(' ')[0]]:nb.map(i=>i.value.trim()),note=$('note').value.trim();
   const p1=plus1Problem(note,sel.date,size);if(p1){$('noteLink').classList.add('hide');$('noteBox').classList.remove('hide');$('note').classList.add('bad');$('note').focus();return $('err1').textContent=p1}
   const fee=AV.feePerGuest,h=AV.lateHours;
   $('summary').innerHTML=`<div class="sum"><span>When</span><b>${esc(shortDay(sel.date))} · ${esc(sel.time)}</b></div>
     <div class="sum"><span>Party</span><b>${size} guest${size>1?'s':''}</b></div><div class="sum"><span>Due today</span><b id="dueToday">$0</b></div>`;
-  $('agreeText').textContent=`I understand and agree to the cancellation policy. I authorize Abstract Orlando to charge my card $${fee} per guest if I cancel or reschedule within ${h} hours of my experience, or if I don't show up.`;
+  $('agreeText').innerHTML=`By tapping <b>Agree &amp; confirm</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   const btn=$('toPay');btn.disabled=true;btn.textContent='Holding your spot…';
   try{
     const key=JSON.stringify([sel,size,d.phone,d.name,d.email,guests,note]);
@@ -559,8 +563,7 @@ $('back').onclick=()=>go(2);
 /* ---------- screen 3: save card + confirm ---------- */
 $('book').onclick=async()=>{
   $('err2').textContent='';
-  if(!$('agree').checked)return $('err2').textContent='Please check the box to agree to the cancellation policy.';
-  const btn=$('book');btn.disabled=true;btn.textContent='Booking…';
+    const btn=$('book');btn.disabled=true;btn.textContent='Booking…';
   try{sessionStorage.setItem('ao_addons',JSON.stringify(addons()))}catch(e){}
   try{
     const {error,setupIntent}=await stripe.confirmSetup({elements,redirect:'if_required',
@@ -714,9 +717,9 @@ function renderNeedCard(){
       <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
       <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul></div>
     <div id="mPay"><p class="muted">Loading secure card form…</p></div>
-    <label class="chk" style="margin-top:14px"><input type="checkbox" id="mAgree"> <span>I understand and agree to the cancellation policy. I authorize Abstract Orlando to charge my card $${fee} per guest if I cancel or reschedule within ${h} hours of my experience, or if I don't show up.</span></label>
+    <p class="agreeLine">By tapping <b>Agree &amp; confirm</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.</p>
     <p class="err" id="mErr2"></p>
-    <button class="go" id="mSaveCard">Confirm my reservation</button>
+    <button class="go" id="mSaveCard">Agree &amp; confirm</button>
     <p class="lock">🔒 Card secured by Stripe. We never see your card number.</p>`;
   let el=null;
   const mount=async()=>{try{const r=await call('cardSetup',q.get('b'),q.get('t'));if(!stripe)stripe=Stripe(AV.publishable);
@@ -726,12 +729,12 @@ function renderNeedCard(){
     catch(e){$('mSaveCard').classList.add('hide');if(/HOLD_EXPIRED/.test(e.message))return holdExpired();$('mPay').innerHTML=`<p class="err">${esc(e.message)}</p>`}};
   mount();
   $('mSaveCard').onclick=async()=>{
-    $('mErr2').textContent='';if(!$('mAgree').checked)return $('mErr2').textContent='Please check the box to agree to the cancellation policy.';
+    $('mErr2').textContent='';
     const btn=$('mSaveCard');btn.disabled=true;btn.textContent='Saving…';
     try{const {error,setupIntent}=await stripe.confirmSetup({elements:el,redirect:'if_required',confirmParams:{return_url:location.href.split('#')[0]}});
       if(error)throw new Error(error.message);
       mine=await call('saveCard',q.get('b'),q.get('t'),setupIntent.id);cardDone()}
-    catch(e){btn.disabled=false;btn.textContent='Confirm my reservation';
+    catch(e){btn.disabled=false;btn.textContent='Agree & confirm';
       if(/HOLD_EXPIRED/.test(e.message))return holdExpired();
       if(/PREPAID/.test(e.message)){$('mErr2').textContent='This card can\'t be used to hold a reservation. Please try a different credit or debit card.';mount()}
       else $('mErr2').textContent=e.message}
