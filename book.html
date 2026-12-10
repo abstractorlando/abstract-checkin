@@ -199,8 +199,6 @@
         <div id="gfBox"></div>
         <div id="guestNames"></div>
         <a href="#" class="opt hide" id="noteLink">+ Add a note (optional)</a>
-        <label class="l" for="promo">Have a code? <span class="muted">(optional)</span></label>
-        <input id="promo" type="text" autocapitalize="characters" autocomplete="off" placeholder="e.g. PLUS1" style="text-transform:uppercase">
         <div id="noteBox"><label class="l" for="note">Anything we should know? <span class="muted">(optional)</span></label>
         <textarea id="note" placeholder="Celebrating something? Bringing someone special? Tell us here."></textarea></div>
         <p class="err" id="err1"></p>
@@ -488,7 +486,7 @@ function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${
 function plus1Problem(note,date,size){
   if(!/\bplus\s*-?\s*(1|one)\b/i.test(note||''))return '';
   const wd=new Date(date+'T12:00:00').getDay();
-  if([3,4,5].indexOf(wd)<0)return 'The PLUS1 deal is only for Wednesday, Thursday and Friday visits. Please pick a Wednesday, Thursday or Friday, or remove the PLUS1 code.';
+  if([3,4,5].indexOf(wd)<0)return 'The PLUS1 deal is only for Wednesday, Thursday and Friday visits. Please pick a Wednesday, Thursday or Friday, or take PLUS1 out of your note.';
   if(size<2)return 'To use PLUS1, please book at least 2 guests: you and the friend you\'re bringing.';
   return '';
 }
@@ -496,7 +494,6 @@ document.addEventListener('input',e=>{if(e.target.id==='note')e.target.classList
 $('toPay').onclick=async()=>{
   if(GF)return gfBook();
   $('err1').textContent='';
-  {const pc=($('promo')&&$('promo').value||'').trim().toUpperCase(),nt=$('note').value;if(pc&&nt.toUpperCase().indexOf(pc)<0)$('note').value=(pc+(nt.trim()?' · '+nt:'')).trim();}
   const d=checkDetails('your');if(!d)return;
   const byText=AV&&AV.namesByText&&!GF,nb=byText?[]:[...$('guestNames').querySelectorAll('.gn')],missing=nb.filter(i=>!i.value.trim());
   if(missing.length){missing.forEach(i=>i.classList.add('bad'));missing[0].focus();return $('err1').textContent=`Please add the first name of everyone creating (${missing.length} missing).`}
