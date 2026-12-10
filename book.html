@@ -424,8 +424,10 @@ function renderCal(){
     ${none?`<p class="closed" style="margin-top:12px">No open times for ${size} guests right now. Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we'll find you a spot.</p>`:''}`;
   const shift=k=>{const d=new Date(Y,M-1+k,1);calM=`${d.getFullYear()}-${p2(d.getMonth()+1)}`;renderCal()};
   $('calP').onclick=()=>shift(-1);$('calN').onclick=()=>shift(1);
-  W.querySelectorAll('.cal button[data-d]').forEach(b=>b.onclick=()=>{sel.date=b.dataset.d;sel.time=null;renderCal();renderTimes();$('timeCard').scrollIntoView({behavior:'smooth',block:'start'})});
+  W.querySelectorAll('.cal button[data-d]').forEach(b=>b.onclick=()=>{sel.date=b.dataset.d;sel.time=null;renderCal();renderTimes();glide($('timeCard'),'start')});
 }
+/* scroll to the next step by itself. Inside the website the page around us has to do the scrolling, so we tell it where */
+function glide(el,block){if(!el)return;setTimeout(()=>{if(EMBEDDED){const r=el.getBoundingClientRect();parent.postMessage({ao:'scroll',y:Math.round(r.top+window.scrollY),h:Math.round(r.height),block:block||'start'},'*')}else el.scrollIntoView({behavior:'smooth',block:block||'start'})},60)}
 function renderTimes(){
   const d=AV&&AV.days.find(x=>x.date===sel.date);
   if(!d){$('dayTitle').textContent='Pick a time';$('timeNote').textContent='';$('times').innerHTML='<p class="muted">Pick a day first.</p>';bar1();return}
@@ -435,7 +437,7 @@ function renderTimes(){
     const note=!can?(t.left?`Only ${t.left} spot${t.left>1?'s':''} open`:'Full'):t.left<=3?`Only ${t.left} spot${t.left>1?'s':''} open`:`${t.left} spots open`;
     return `<button type="button" class="time${sel.time===t.time?' on':''}${can&&t.left<=3?' low':''}${can?'':' no'}" data-t="${t.time}" ${can?'':'disabled'}><b>${t.time}</b><span>${note}</span></button>`}).join('')+
     (d.times.some(t=>t.left>0&&t.left<size)?`<p class="hint" style="grid-column:1/-1">Need a few more spots than you see? Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we'll do our best to fit your whole group.</p>`:'');
-  $('times').querySelectorAll('.time:not(:disabled)').forEach(b=>b.onclick=()=>{sel.time=b.dataset.t;renderTimes();if(EMBEDDED)$('next1').scrollIntoView({behavior:'smooth',block:'center'})});
+  $('times').querySelectorAll('.time:not(:disabled)').forEach(b=>b.onclick=()=>{sel.time=b.dataset.t;renderTimes();glide($('next1'),'center')});
   bar1();
 }
 function bar1(){$('sum1').textContent=visitLine()||'Pick a day and time';$('next1').disabled=!(sel.date&&sel.time)}
