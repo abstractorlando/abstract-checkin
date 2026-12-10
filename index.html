@@ -404,6 +404,7 @@
   .lbl .when{font-weight:600;font-size:10pt;line-height:1.15}
   .lbl .ft{display:flex;justify-content:space-between;gap:4pt;white-space:nowrap;font-size:6.5pt;border-top:1pt solid #000;padding-top:2pt}
   @media (max-width:640px){.arr{gap:10px;padding:10px}.arr .t{min-width:0;flex:none}.arr .t .szp{width:46px;height:42px}.arr .t .szp b{font-size:17px}.arr .tag{font-size:10px;padding:2px 6px}.arr .dep{font-size:12px;padding:3px 8px}.arr .nm{font-size:15px}.arr .snote,.arr .gcom{font-size:13px}}
+  #refBtn{font-size:20px;font-weight:700}#refBtn.spin{animation:spin .8s linear infinite;pointer-events:none}
   #busyPill{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:99;
     background:#1d1b26;color:#fff;border-radius:999px;padding:9px 16px 9px 12px;display:flex;align-items:center;gap:10px;font:700 14px Poppins,system-ui,sans-serif;
     box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .15s,transform .15s}
@@ -429,6 +430,7 @@
 <body>
 <header>
   <h1><span class="hbr">Abstract Orlando</span>Check-In</h1>
+  <button class="gear" id="refBtn" onclick="refreshNow()" aria-label="Refresh this screen" title="Refresh: show the latest check-ins from every iPad">↻</button>
   <button class="gear" onclick="goSearch()" aria-label="Search everything" title="Search everything: bookings, art on the shelf, past visits">🔍</button>
   <button class="gear bell" id="bellBtn" onclick="openBell()" aria-label="New bookings" title="New bookings">🔔<span id="bellN" class="bn hide"></span></button>
   <button class="gear" onclick="openGift()" aria-label="Gift cards" title="Check a gift card">🎁</button>
@@ -744,7 +746,13 @@ function nearestTime(){
 }
 
 /* ---------- tabs ---------- */
-function show(v){document.body.classList.toggle('wide',v==='sched'&&SVIEW==='week');if(v!=='bar')document.body.classList.remove('barwide');
+/* ↻ Refresh: pull the latest for the screen you're on (check-ins made on another iPad, new bookings, pickups) */
+async function refreshNow(){const b=$('refBtn');if(b.classList.contains('spin'))return;b.classList.add('spin');
+  const v=['new','today','find','ship','sched','conc','bar'].find(k=>!$('v'+k[0].toUpperCase()+k.slice(1)).classList.contains('hide'));
+  try{if(v==='new')await loadArrivals(true);else if(v==='today')await loadDay(true);else if(v==='sched')await loadSched();else if(v==='ship')await loadShip(true);else if(v==='conc')await loadConc();else if(v==='bar')await loadBar();else if(v==='find'&&$('q').value.trim())await find();
+    toast('Up to date ✓',1500)}catch(e){toast('Could not refresh. Check the Wi-Fi.')}
+  finally{b.classList.remove('spin')}}
+function show(v){BUSY.lastTap=null;document.body.classList.toggle('wide',v==='sched'&&SVIEW==='week');if(v!=='bar')document.body.classList.remove('barwide');
   ['new','today','find','ship','sched','conc','bar'].forEach(k=>{$('v'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==v);$('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===v)});
   if(v==='sched'){$('tabNew').classList.add('on');loadSched()}
   if(v==='today')loadDay(); if(v==='new')loadArrivals(); if(v==='find')$('q').focus();
@@ -912,7 +920,8 @@ const FLOW_DEFAULT=[{"step": "Prepare tabs 45 minutes before class", "details": 
 let CONC=null,CSIDE=null;
 async function loadConc(){
   if(!CSIDE)CSIDE=new Date().getHours()>=15?'Closing':'Opening';
-  try{CONC=await call('conciergeDay',today());renderConc()}catch(e){$('concList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}}
+  if(!CONC){const c=cget('conc');if(c&&c.date===today()){CONC=c;renderConc()}}
+  try{CONC=await call('conciergeDay',today());cset('conc',CONC);renderConc()}catch(e){$('concList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}}
 function concSide(w){CSIDE=w;renderConc()}
 function concDoneAuto(t){if(t.auto==='inventory'){const l=CONC.lastCount;return l&&String(l.at).slice(0,10)===CONC.date}return false}
 function renderConc(){if(!CONC)return;const c=CONC,t0=new Date(c.date+'T12:00');
@@ -1789,7 +1798,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612101345';
+const BUILD='202612101405';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2873,8 +2882,8 @@ async function loadSched(){
   if(!$('schedDay').value)$('schedDay').value=today();
   if(SVIEW==='week')return loadWeek();
   if(SVIEW==='events')return loadBigGroups();
-  $('schedBox').innerHTML='<p class="muted">Loading…</p>';
-  try{SCH=await call('getSchedule',$('schedDay').value);renderSched()}catch(e){$('schedBox').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}
+  const sd=$('schedDay').value,sc=cget('sch_'+sd);if(sc&&!(SCH&&SCH.date===sd)){SCH=sc;renderSched()}else if(!(SCH&&SCH.date===sd))$('schedBox').innerHTML='<p class="muted">Loading…</p>';
+  try{SCH=await call('getSchedule',sd);cset('sch_'+sd,SCH);if(sd===$('schedDay').value)renderSched()}catch(e){$('schedBox').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}
 }
 function privHtml(d){
   const list=(d.privates||[]).map(p=>`<div class="card priv">
