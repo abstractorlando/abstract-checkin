@@ -1789,7 +1789,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612071350';
+const BUILD='202612101345';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2853,10 +2853,12 @@ async function loadWeek(){
 }
 /* Big groups: every upcoming booking of 8+ guests (events, team building, big parties) so the team can plan ahead */
 let BGLAST='';
+function bgWhen(d,td,soon){if(d===td)return '<span class="cp op">TODAY</span>';const n=Math.round((new Date(d+'T12:00:00')-new Date(td+'T12:00:00'))/864e5);if(n===1)return '<span class="cp bgsoon">TOMORROW</span>';if(n>1&&n<7)return `<span class="cp bgsoon">IN ${n} DAYS</span>`;if(d<=soon)return '<span class="cp bgsoon">NEXT WEEK</span>';return ''}
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&SVIEW==='events'&&!$('vSched').classList.contains('hide')&&!document.querySelector('.modal'))loadBigGroups(true)}catch(e){}});
 async function loadBigGroups(quiet){
   if(!quiet)$('schedBox').innerHTML='<p class="muted">Loading…</p>';let L;
   try{L=await call('bigGroups',8,120)}catch(e){if(quiet)return;$('schedBox').innerHTML=`<p class="muted">${/unknown|not a function|bigGroups/i.test(e.message||e)?'Almost ready: an owner needs to paste the new Code.gs.':'Could not load: '+esc(e.message||e)}</p>`;return}
-  if(SVIEW!=='events')return;const sig=JSON.stringify(L);if(quiet&&sig===BGLAST)return;BGLAST=sig;
+  if(SVIEW!=='events')return;const sig=today()+JSON.stringify(L);if(quiet&&sig===BGLAST)return;BGLAST=sig;
   if(!L.length){$('schedBox').innerHTML='<div class="card"><p class="muted" style="margin:0">No groups of 8 or more in the next 4 months.</p></div>';return}
   const td=today(),soon=ymd(new Date(Date.now()+14*864e5));let mo='',h=`<p class="muted" style="margin:4px 0 10px">Every booking of 8 or more guests in the next 4 months. Tap one to open the booking.</p>`;
   L.forEach(b=>{const [y,m,d]=b.date.split('-').map(Number),dt=new Date(y,m-1,d),mk=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -2864,7 +2866,7 @@ async function loadBigGroups(quiet){
     const ev=b.prepaid||/EVENT/i.test(b.staffNote||''),note=String(b.staffNote||b.note||'');
     h+=`<button type="button" class="card bgr${b.date<=soon?' soon':''}" onclick="openBigGroup(${b.row},'${b.date}',this)">
       <span class="bgd"><b>${dt.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</b><big>${d}</big><small>${esc(b.time)}</small></span>
-      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':b.source==='Website'?'<span class="cp bgon">BOOKED ONLINE</span>':b.source==='FareHarbor'?'<span class="cp bgfh">FAREHARBOR</span>':b.source==='Giftory'?'<span class="cp bgon">GIFTORY</span>':''}${b.date===td?'<span class="cp op">TODAY</span>':b.date<=soon?'<span class="cp bgsoon">NEXT 2 WEEKS</span>':''}</span>
+      <span class="bgi"><b>${esc(b.reservation)}</b><span class="bgt"><span class="cp cpb">${b.size} guests</span>${ev?'<span class="cp bgev">EVENT</span>':b.source==='Website'?'<span class="cp bgon">BOOKED ONLINE</span>':b.source==='FareHarbor'?'<span class="cp bgfh">FAREHARBOR</span>':b.source==='Giftory'?'<span class="cp bgon">GIFTORY</span>':''}${bgWhen(b.date,td,soon)}</span>
       ${b.source==='FareHarbor'&&b.deposit!==undefined?`<span class="dep fh" style="align-self:flex-start">💵 ${esc(depText(b))}</span>`:''}${note?`<small class="muted">${esc(note.length>170?note.slice(0,170)+'…':note)}</small>`:''}</span></button>`});
   $('schedBox').innerHTML=h}
 async function loadSched(){
