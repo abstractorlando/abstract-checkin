@@ -1798,7 +1798,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612101405';
+const BUILD='202612121645';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2472,12 +2472,23 @@ async function openGuestFor(phone,email,name){
     <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" style="flex:1" onclick="$('guestModal').remove()">Close</button><button class="btn main${g.colors||g.notes?' hide':''}" id="gSave" style="flex:1" onclick="saveGuest()">Save</button></div></div>`;
   m.onclick=e=>{if(e.target===m)softClose(m)};document.body.appendChild(m);
 }
+let GACT=[];
+/* Tap a booking in a guest's history: a checked-in visit opens in Visits (with its art, stickers and pickup); any other booking opens its details */
+async function openAct(i){const a=GACT[i];if(!a)return;
+  const closeAll=()=>['guestModal','usModal'].forEach(id=>{const m=$(id);if(m)m.remove()});
+  if(a.status==='Checked in'&&GACT.q){closeAll();show('today');$('ciQ').value=GACT.q;ciSearch();return}
+  toast('Opening…',1200);
+  try{const L=await call('getBookings',a.date)||[];const b=L.find(x=>x.bookingId===a.id);
+    if(!b){toast('Could not find this booking.');return}
+    BGB=BGB.filter(x=>x.row!==b.row).concat([b]);closeAll();viewBooking(b.row)}
+  catch(e){toast('Could not open: '+(e.message||e))}}
 const ACT_TAG={'Checked in':'#1a8f5a','Upcoming':'#4e3aa2','Today':'#ff009d','No-show':'#c40056','Late cancel':'#c40056','Cancelled':'#6b6878','Not checked in':'#b26a00','Needs card':'#b26a00'};
 function guestActivityHtml(g){
   const A=g.activity||[],s=g.stats||{};
-  const rows=A.map(a=>`<div style="display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px">
+  GACT=A;GACT.q=String(g.phone||g.email||g.name||'').trim();
+  const rows=A.map((a,i)=>`<div ${a.status==='Checked in'||a.id?`role="button" tabindex="0" onclick="openAct(${i})" title="Open this visit" `:''}style="display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px;${a.status==='Checked in'||a.id?'cursor:pointer':''}">
       <span class="tag" style="background:${ACT_TAG[a.status]||'#6b6878'};font-size:10px;min-width:92px;text-align:center">${esc(a.status.toUpperCase())}</span>
-      <span style="flex:1"><b>${esc(new Date(a.date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b> · ${esc(a.time)}<br><span class="muted">Party of ${a.size} · ${esc(a.source)}${a.id?' · '+esc(a.id):''}</span></span></div>`).join('');
+      <span style="flex:1"><b>${esc(new Date(a.date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b> · ${esc(a.time)}<br><span class="muted">Party of ${a.size} · ${esc(a.source)}${a.id?' · '+esc(a.id):''}</span></span>${a.status==='Checked in'||a.id?'<b style="font-size:22px;color:var(--purple,#4e3aa2)">›</b>':''}</div>`).join('');
   const fh=s.fhVisits?`<div style="padding:9px 2px;font-size:14px" class="muted">Before Nov 9, 2026 on FareHarbor: <b>${s.fhVisits} visit${s.fhVisits>1?'s':''}</b> (booked and not cancelled)</div>`:'';
   if(!rows&&!fh)return'';
   return `<label class="l">All bookings (${A.length})</label><div style="max-height:260px;overflow:auto;border:2px solid var(--line);border-radius:12px;padding:0 10px;margin-bottom:14px">${rows}${fh}</div>`;
