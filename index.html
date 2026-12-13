@@ -743,6 +743,14 @@ function niceDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-
 function cap(s){s=s.trim();return s.charAt(0).toUpperCase()+s.slice(1)}
 function titleCase(s){return s.trim().replace(/\s+/g,' ').split(' ').map(cap).join(' ')}
 function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||2600)}
+/* walk-ins join the class that's already going (started up to 90 min ago) so later classes keep their open spots;
+   a class starting in the next 15 minutes wins. Otherwise the nearest time. */
+function walkTime(d){const now=Date.now(),ts=timesFor(d);
+  const soon=ts.find(t=>{const x=dateTime(d,t)-now;return x>=0&&x<=15*60000});if(soon)return soon;
+  const going=ts.filter(t=>{const x=now-dateTime(d,t);return x>0&&x<=90*60000});return going.length?going[going.length-1]:nearestTime()}
+// label classes that already started today, so the team sees they can still add a walk-in to them
+function markStarted(){const d=$('dt').value;if(!WALKIN||d!==today())return;
+  [...$('tm').options].forEach(o=>{const t=o.value||o.textContent;o.value=t;o.textContent=dateTime(d,t)<=Date.now()?t+' (started)':t})}
 function nearestTime(){
   const now=new Date(),mins=now.getHours()*60+now.getMinutes();
   const toM=t=>{let [h,mm]=t.split(/[: ]/);h=+h;const pm=/PM/.test(t);if(pm&&h!==12)h+=12;if(!pm&&h===12)h=0;return h*60+ +mm};
@@ -1069,7 +1077,7 @@ function showForm(on){$('ciForm').classList.toggle('hide',!on);$('ciHint').class
    On "Check in" the booking is made first (same as + BOOKING with "they're here now"), then the party is checked in. */
 let WALKIN=false;
 function startWalkIn(){
-  resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,nearestTime());
+  resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,walkTime(d));markStarted();
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
   $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('wkQ').value='';$('wkRes').innerHTML='';
   $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('wkQ').focus(),300);
@@ -1101,6 +1109,7 @@ async function walkBook(reservation,all,force){
     guests:all.map(g=>g.name).filter(Boolean).join(', ')};
   const r=await call('staffBook',d);
   if(r.owes){if(confirm(`${d.name} still owes $${r.owes} from a past no-show or late cancel.\n\nCheck them in anyway?`))return walkBook(reservation,all,true);return null}
+  if(r.needsForce&&dateTime(d.date,d.time)<=Date.now())return walkBook(reservation,all,true);   // class already started: its open spots can't be booked anymore
   if(r.needsForce){if(confirm(`That class only has ${Math.max(0,r.left)} spot(s) left for ${d.size}. Add them anyway?`))return walkBook(reservation,all,true);return null}
   for(let t=0;t<4;t++){const L=await call('getBookings',d.date);const b=(L||[]).find(x=>x.bookingId===r.id);if(b)return b;await new Promise(z=>setTimeout(z,800))}
   throw new Error('The booking was made but didn\'t show up yet. Tap it on the list to check them in.');
@@ -1829,7 +1838,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131430';
+const BUILD='202612131505';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2047,7 +2056,7 @@ let arrivals=[],picked=null;
 function dayLabel(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function dayShort(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short'})+' '+String(m).padStart(2,'0')+'/'+String(dd).padStart(2,'0')+'/'+String(y).slice(2)}
 function syncDates(){['arrDay','dayPick'].forEach(id=>{const l=$(id+'Lbl'),v=$(id).value;if(l)l.innerHTML='<span class="dl">'+dayLabel(v)+'</span><span class="ds">'+dayShort(v)+'</span>'})}
-function setArrDay(d){if(!d)return;$('dt').value=d;$('arrDay').value=d;syncDates();fillTimes($('tm'),d,$('tm').value);
+function setArrDay(d){if(!d)return;$('dt').value=d;$('arrDay').value=d;syncDates();fillTimes($('tm'),d,$('tm').value);markStarted();
   $('arrTitle').textContent=d===today()?'Arriving today':'Arriving '+niceDate(d);picked=null;arrivals=[];loadArrivals()}
 /* Manifest calendar: a month view with the number of guests booked under each day */
 const MCAL={};let MCAL_YM='',MCAL_FOR='arr';
