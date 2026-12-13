@@ -1575,18 +1575,11 @@ async function arrive(id,inp,type,extra){
   const n=cap(($(inp).value||'').trim());if(!n){$(inp).focus();return toast('Add their first name')}
   const gp=$(inp).closest('.gi').querySelector('.gp'),{phone,tag}=gp?phoneOf(gp):{phone:'',tag:((parties[id]||[])[0]||{}).phoneTag==='EVENT'?'EVENT':''};
   if(gp){const bad=phoneProblem(n,phone,tag);if(bad){gp.querySelector('.gph').focus();return toast(bad,4000)}}
-  const k=id+'|'+n.toLowerCase();if(ARRIVING[k])return;
-  // tapped FT/RG before typing their number: ask first instead of checking them in without it
-  if(gp&&!phone&&!tag){ARRIVING[k]=1;const add=await askBox({icon:'📱',title:`No phone for ${n} yet`,yes:'Add their phone',no:'Check in without',
-      html:`<p>Ask ${esc(n)} for their number so their visits and punches count.</p><p class="muted" style="font-size:15px">Kid on a parent's number? Tap UNDER 18. Using someone else's number? Tap SHARES #.</p>`});
-    delete ARRIVING[k];if(add){gp.querySelector('.gph').focus();return}}ARRIVING[k]=1;
+  const k=id+'|'+n.toLowerCase();if(ARRIVING[k])return;ARRIVING[k]=1;
   // lock this guest's buttons right away so extra taps don't check them in twice
   const row=$(inp).closest('.gi'),btns=row?[...row.querySelectorAll('button')]:[];btns.forEach(x=>x.disabled=true);
   const lbl=row&&row.querySelector('.muted');if(lbl)lbl.textContent='Checking in…';
   try{const g=await call('addGuestToParty',id,n,type,!!extra,phone?fmtPhone(phone):'',tag);cache[g.row]=g;if(!g.dup)printLabels([g]);toast(g.dup?`${g.name} was already checked in`:`Checked in ${g.name} (${type})`);if(row)row.style.opacity=.5;if(lbl)lbl.textContent='✓ Checked in';
-    // from Manifest "Check in the rest": close it once everyone's in, so the Print box is right there
-    const rm=$('restModal');if(rm&&row&&rm.contains(row)){row.innerHTML=`<p style="margin:6px 0;font-weight:700;color:#1a8f5a">✓ ${esc(g.name)} checked in (${type}) · sticker #${g.num||''} printing</p>`;
-      if(![...rm.querySelectorAll('.gi')].some(x=>x.querySelector('button:not([disabled])')))setTimeout(()=>{const z=$('restModal');if(z)z.remove()},1200)}
     setTimeout(refreshView,1500)}
   catch(e){toast('Could not check in: '+(e.message||e));btns.forEach(x=>x.disabled=false);if(lbl)lbl.textContent='Arrived?'}
   finally{setTimeout(()=>delete ARRIVING[k],3000)}
@@ -1888,7 +1881,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131700';
+const BUILD='202612131710';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2832,19 +2825,44 @@ async function resend(k,how){
   if(!confirm(`Send ${b.reservation} their booking confirmation again by ${how}?`))return;
   try{const d=await call('resendConfirmation',b.key,how);toast(how==='text'?'Text sent ✓':'Email sent ✓');loadBkMsgs(b,d)}catch(e){toast(e.message||String(e),6000)}
 }
-/* Manifest: a party that's partly here. Show only the guests still coming, with FT/RG (and No-show) right here. */
+/* Manifest: a party that's partly here. Same as the check-in form: the guests still coming, tap FT/RG (or NO-SHOW), add phones,
+   then one "Check in & print" button. */
 async function checkInRest(id,date,name){
   const m=document.createElement('div');m.className='modal';m.id='restModal';
-  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:560px"><div class="mhead"><b style="font-size:20px">CHECK IN THE REST</b><button class="btn ghost small" onclick="$('restModal').remove()" aria-label="Close">✕</button></div>
-    <p class="muted" style="margin:0 0 10px">${esc(name||'')}'s party · tap FT or RG as each guest walks in</p><div id="restBody"><p class="muted">Loading…</p></div></div>`;
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:600px"><div class="mhead"><b style="font-size:20px">CHECK IN THE REST</b><button class="btn ghost small" onclick="$('restModal').remove()" aria-label="Close">✕</button></div>
+    <p class="muted" style="margin:0 0 10px">${esc(name||'')}'s party · tap FT or RG for each guest who's here now</p><div id="restBody"><p class="muted">Loading…</p></div></div>`;
   document.body.appendChild(m);
-  try{const L=await call('getDay',date);const p=groupParties((L||[]).filter(g=>g.partyId===id))[0];
-    if(!p){$('restBody').innerHTML='<p class="muted">Could not find this party. Tap Refresh and try again.</p>';return}
-    parties[id]=p;p.forEach(g=>cache[g.row]=g);
-    const h=waitingHtml(p).replace(/wn_/g,'wm_');   // own ids, so they don't clash with the Visits list
-    $('restBody').innerHTML=h||'<p style="font-weight:600;color:#1a8f5a">✓ Everyone in this party is checked in.</p>';
-    $('restBody').insertAdjacentHTML('beforeend',`<p class="muted" style="font-size:13px;margin:12px 0 0">Checked in so far: ${p.map(g=>esc(g.name)).join(', ')}</p>`)}
-  catch(e){$('restBody').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}
+  let p;try{const L=await call('getDay',date);p=groupParties((L||[]).filter(g=>g.partyId===id))[0]}catch(e){$('restBody').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`;return}
+  if(!p){$('restBody').innerHTML='<p class="muted">Could not find this party. Tap Refresh and try again.</p>';return}
+  parties[id]=p;p.forEach(g=>cache[g.row]=g);
+  const f=p[0],ns=(f.noShowNames||'').split(/,\s*/).filter(Boolean),missing=(f.expected||0)-p.length-ns.length;
+  const used=p.map(g=>g.name.toLowerCase()).concat(ns.map(n=>n.toLowerCase())),names=(f.bookedNames||'').split(/,\s*/).filter(n=>n&&!used.includes(n.toLowerCase()));
+  if(missing<=0){$('restBody').innerHTML='<p style="font-weight:600;color:#1a8f5a">✓ Everyone in this party is checked in.</p>';return}
+  $('restBody').innerHTML=`<div class="gl" id="restGuests"></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Already checked in: ${p.map(g=>esc(g.name)).join(', ')}</p>
+    <button class="btn main" id="restGo" style="margin-top:14px;width:100%">Check in &amp; print</button>`;
+  for(let i=0;i<missing;i++){const w=document.createElement('div');w.className='g';
+    w.innerHTML=`<input placeholder="First name" value="${esc(names[i]||'')}" autocomplete="off">
+      <div class="seg"><button type="button" class="ft">FT</button><button type="button" class="rg">RG</button></div>${f.phoneTag==='EVENT'?'':phoneBlock('','')}`;
+    const [ft,rg]=w.querySelectorAll('.seg button');
+    const nsb=document.createElement('button');nsb.type='button';nsb.className='nsb';nsb.textContent='NO-SHOW';(w.querySelector('.gp')||w).appendChild(nsb);
+    const set=t=>{w.dataset.type=t;ft.classList.toggle('on',t==='FT');rg.classList.toggle('on',t==='RG');nsb.classList.toggle('on',t==='NS');w.classList.toggle('isns',t==='NS')};
+    ft.onclick=()=>set(w.dataset.type==='FT'?'':'FT');rg.onclick=()=>set(w.dataset.type==='RG'?'':'RG');nsb.onclick=()=>set(w.dataset.type==='NS'?'':'NS');
+    $('restGuests').appendChild(w)}
+  $('restGo').onclick=async()=>{
+    const rows=[...$('restGuests').children].map(w=>Object.assign({name:cap(w.querySelector('input').value.trim()),type:w.dataset.type||'',el:w},w.querySelector('.gp')?phoneOf(w.querySelector('.gp')):{phone:'',tag:'EVENT'}));
+    const here=rows.filter(r=>r.type==='FT'||r.type==='RG'),nsR=rows.filter(r=>r.type==='NS');
+    if(!here.length&&!nsR.length)return toast('Tap FT or RG for each guest who\'s here',4000);
+    const noName=rows.find(r=>r.type&&!r.name);if(noName){noName.el.querySelector('input').focus();return toast('Add their first name')}
+    const bad=here.find(r=>r.tag!=='EVENT'&&phoneProblem(r.name,r.phone,r.tag));if(bad){bad.el.querySelector('.gph').focus();return toast(phoneProblem(bad.name,bad.phone,bad.tag),4000)}
+    const b=$('restGo');b.disabled=true;b.textContent='Checking in…';const done=[];
+    try{for(const r of here){const g=await call('addGuestToParty',id,r.name,r.type,false,r.phone?fmtPhone(r.phone):'',r.tag==='EVENT'?'EVENT':r.tag);cache[g.row]=g;if(!g.dup)done.push(g)}
+      let nsRes=null;for(const r of nsR){try{nsRes=await call('partyNoShow',id,r.name,false)}catch(e){toast('Could not mark '+r.name+' as a no-show: '+(e.message||e),5000)}}
+      m.remove();if(done.length)printLabels(done);
+      toast(done.length?`Checked in ${done.map(g=>g.name).join(', ')}`:'Saved');
+      if(nsRes&&nsRes.card&&nsRes.bookingId)setTimeout(()=>feeDecision({bookingId:nsRes.bookingId,reservation:nsRes.reservation,date:nsRes.date,time:nsRes.time,size:nsR.length,kind:'noshow',removed:true,guestName:nsR.map(r=>r.name).join(', ')}),done.length?0:300);
+      setTimeout(refreshView,1500);loadArrivals(true)}
+    catch(e){b.disabled=false;b.textContent='Check in & print';toast('Could not check in: '+(e.message||e),5000)}};
 }
 /* the check-in form has guests marked but not saved yet */
 function formDirty(){return !$('ciForm').classList.contains('hide')&&[...$('guests').children].some(g=>g.dataset.type)}
