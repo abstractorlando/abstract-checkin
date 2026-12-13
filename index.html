@@ -374,6 +374,13 @@
   .abs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
   .hist{border:1px solid var(--line);border-radius:12px;padding:4px 12px}.hi{display:grid;grid-template-columns:112px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.hi:last-child{border-bottom:0}
   .hd{color:var(--muted);font-size:13px}.hb{font:700 11px Poppins;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#efeafd;color:var(--purp)}.hb.g{background:#e6f6fa;color:var(--teal)}
+.rgbox,.ftbox{border-radius:14px;padding:12px 14px 14px;border:2px solid}
+  .rgbox{background:#fff0f8;border-color:var(--mag)} .ftbox{background:#e8f6f9;border-color:var(--teal)}
+  .rgbox input,.ftbox input,.ftbox select{background:#fff}
+  .bxh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;letter-spacing:.04em;margin:0 0 8px}
+  .bxh i{font-style:normal;color:#fff;border-radius:7px;padding:2px 8px;font-size:12px} .rgbox .bxh{color:#b0006c} .rgbox .bxh i{background:var(--mag)}
+  .ftbox .bxh{color:#006b7e} .ftbox .bxh i{background:var(--teal)} .bxh span{font-weight:600;letter-spacing:0;color:var(--muted)}
+  .bxor{text-align:center;color:var(--muted);font-weight:700;font-size:13px;margin:10px 0}
   .pickbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff0f8;border:2px solid var(--mag);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-weight:600}
   .ne{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
   .loc{display:inline-block;background:var(--purp);color:#fff;font-weight:800;font-size:18px;padding:4px 12px;border-radius:10px;letter-spacing:.5px}
@@ -477,15 +484,16 @@
     <div id="ciForm" class="hide">
     <div class="card" id="formTop">
       <div id="pickBar" class="pickbar hide"></div>
-      <div id="wkFind" class="hide" style="margin-bottom:14px"><label class="l" for="wkQ">Been here before? Find them</label>
-        <input id="wkQ" type="search" placeholder="Search name, phone or email" autocomplete="off" oninput="wkSearch()">
-        <div id="wkRes"></div></div>
+      <div id="wkFind" class="hide"><div class="rgbox"><p class="bxh"><i>RG</i>RETURNING GUEST <span>· search them</span></p>
+        <input id="wkQ" type="search" placeholder="🔍 Name, phone or email" autocomplete="off" oninput="wkSearch()" aria-label="Search a returning guest">
+        <div id="wkRes"></div></div><p class="bxor">or</p></div>
+      <div id="ftWrap"><p class="bxh" id="ftHead" style="display:none"><i>FT</i>NEW GUEST <span>· type their info</span></p>
       <label class="l" for="res">Reservation name</label>
       <input id="res" placeholder="e.g. Beatriz Castro Silva" autocomplete="off" onblur="walkFill()">
       <div class="row" style="margin-top:12px">
         <div><label class="l" for="ph">Phone</label><input id="ph" type="tel" placeholder="(407) 555-1234" autocomplete="off" onblur="walkFill()"></div>
         <div><label class="l" for="em">Email</label><input id="em" type="email" placeholder="name@email.com" autocomplete="off" autocapitalize="off"></div>
-      </div>
+      </div></div>
       <div class="row" style="margin-top:12px">
         <div><label class="l" for="dt">Class day</label><input id="dt" type="date" onchange="setArrDay(this.value)"></div>
         <div><label class="l" for="tm">Class time</label><select id="tm"></select></div>
@@ -1077,7 +1085,7 @@ let WALKIN=false;
 function startWalkIn(){
   resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,walkTime(d));markStarted();
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
-  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('wkQ').value='';$('wkRes').innerHTML='';
+  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
   $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('wkQ').focus(),300);
 }
 /* walk-in: look up a returning guest and fill in their name, phone and email in one tap */
@@ -1112,7 +1120,7 @@ async function walkBook(reservation,all,force){
   for(let t=0;t<4;t++){const L=await call('getBookings',d.date);const b=(L||[]).find(x=>x.bookingId===r.id);if(b)return b;await new Promise(z=>setTimeout(z,800))}
   throw new Error('The booking was made but didn\'t show up yet. Tap it on the list to check them in.');
 }
-function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
+function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
 
 async function saveAndPrint(){
   const reservation=$('res').value.trim();
@@ -1836,7 +1844,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131515';
+const BUILD='202612131530';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2108,21 +2116,22 @@ function openAddBooking(date,time){
     <label class="l" style="margin-top:10px">Time</label><input type="hidden" id="abTime" value="${time||''}"><div id="abSlots" class="abs"><p class="muted">Loading open spots…</p></div>
     <label class="chk" id="abWalkRow" style="margin-top:12px"><input type="checkbox" id="abWalk" onchange="abMode()"> They're here now (walk-in, no card needed)</label>
     <label class="chk hide" id="abPaidRow" style="margin-top:10px"><input type="checkbox" id="abPaid" onchange="abMode()"> 🔒 No card needed (private event, or friends &amp; family) <span class="muted" style="font-size:12px">Owners only</span></label>
-    <label class="l" style="margin-top:12px">Returning guest? <span class="muted">(optional)</span></label>
-    <input id="abFind" type="search" placeholder="🔍 Name, phone or email" autocomplete="off" oninput="abSearch()">
-    <div id="abFound"></div>
-    <label class="l" style="margin-top:10px">Name</label><input id="abName" placeholder="First and last name" autocapitalize="words" oninput="abFirst()">
+    <div class="rgbox" style="margin-top:14px"><p class="bxh"><i>RG</i>RETURNING GUEST <span>· search them</span></p>
+    <input id="abFind" type="search" placeholder="🔍 Name, phone or email" autocomplete="off" oninput="abSearch()" aria-label="Search a returning guest">
+    <div id="abFound"></div></div><p class="bxor">or</p>
+    <div class="ftbox"><p class="bxh"><i>FT</i>NEW GUEST <span>· type their info</span></p>
+    <label class="l">Name</label><input id="abName" placeholder="First and last name" autocapitalize="words" oninput="abFirst()">
     <label class="l" style="margin-top:10px">Mobile</label>
     <div style="display:flex;gap:8px"><select id="abCC" aria-label="Country code" style="width:auto;flex:none;padding:0 8px" onchange="$('abPhone').placeholder=CC[this.value][2]==='+1'?'(407) 555-1234':'Mobile number'">${CC.map(([c,f,d],i)=>`<option value="${i}">${f} ${d}</option>`).join('')}</select>
       <input id="abPhone" type="tel" placeholder="(407) 555-1234" style="flex:1"></div>
     <p class="muted" style="font-size:13px;margin:4px 0 0">Double-check the number. Their texts go here.</p>
+    <label class="l" style="margin-top:10px">Email</label><input id="abEmail" type="email" autocapitalize="off" placeholder="name@email.com"></div>
     <label class="l" style="margin-top:12px">Number of guests</label>
     <div class="stp"><button type="button" onclick="abStep(-1)" aria-label="Fewer guests">−</button><b id="abSizeV">2</b><button type="button" onclick="abStep(1)" aria-label="More guests">+</button><input type="hidden" id="abSize" value="2"></div>
     <label class="l" style="margin-top:10px">Artist names <span class="muted">(first names)</span> · <a href="#" style="color:var(--teal);font-weight:600" onclick="$('abPasteBox').classList.toggle('hide');$('abPaste').focus();return false">Paste a list</a></label>
     <div id="abPasteBox" class="hide" style="margin-bottom:8px"><textarea id="abPaste" rows="5" placeholder="Paste names, one per line" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="abPasteNames()"></textarea>
       <p class="muted" style="font-size:13px;margin:4px 0 0">The guest count updates to match the list.</p></div>
     <div id="abNames" class="abn"></div>
-    <label class="l" style="margin-top:10px">Email</label><input id="abEmail" type="email" autocapitalize="off" placeholder="name@email.com">
     <label class="l" style="margin-top:10px">Note <span class="muted">(optional, only staff see this)</span></label><textarea id="abNote" rows="3" placeholder="e.g. Booked their next visit at checkout" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight+4,320)+'px'" style="width:100%;font:500 17px/1.45 Poppins;padding:12px 14px;border:2px solid var(--line);border-radius:12px;resize:vertical;min-height:90px"></textarea>
     <div id="abCardRow" class="hide" style="margin-top:12px"></div>
     <label class="chk" id="abNotifyRow" style="margin-top:12px"><input type="checkbox" id="abNotify" checked> Text them a confirmation</label>
