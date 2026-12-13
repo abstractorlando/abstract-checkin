@@ -145,7 +145,7 @@
   <h1 id="heroTitle">Book your experience</h1>
   <p id="heroSub"></p>
   <div class="perks" id="heroPills">
-    <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg><b>Card holds spot</b><span>$0 charged today</span></div>
+    <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg><b>Card holds spot</b><span>$0 to book</span></div>
     <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b>Easy changes</b><span>Up to a day before</span></div>
     <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-2s-.8-1.6-.8-2.6c0-1 .8-1.9 2-1.9H17a3.5 3.5 0 0 0 3.5-3.5C20.5 6.9 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.6" r="1"/><circle cx="14.6" cy="7.8" r="1"/></svg><b>Pay at studio</b><span>Projects from $50</span></div>
   </div>
@@ -188,7 +188,7 @@
       <div class="card" style="padding:14px 16px"><div class="chip"><span id="chip2"></span><a href="#" id="chg2">Change</a></div></div>
       <div class="card" id="detailsCard">
         <h2 style="margin:0;font-size:18px">Add your info</h2>
-        <p class="reassure" id="reassure">Takes about 30 seconds. Next, a card holds your spot. Nothing is charged today.</p>
+        <p class="reassure" id="reassure">Takes about 30 seconds. Next, a card holds your spot. You won’t be charged to book.</p>
         <label class="l" for="name">Full name</label><input id="name" autocomplete="name" autocapitalize="words" placeholder="First and last name">
         <label class="l" for="phone">Mobile number</label>
         <div class="phonerow"><select id="cc" aria-label="Country code"></select>
@@ -479,7 +479,7 @@ function checkDetails(who){
 function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${x}`:'Agree & confirm';
   const due=$('dueToday');if(due)due.textContent='$'+x;
   const h=AV.lateHours,fee=AV.feePerGuest;
-  $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged today.`:'Nothing is charged today.'}
+  $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
     <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
     <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
     <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`}
@@ -502,7 +502,7 @@ $('toPay').onclick=async()=>{
   const p1=plus1Problem(note,sel.date,size);if(p1){$('noteLink').classList.add('hide');$('noteBox').classList.remove('hide');$('note').classList.add('bad');$('note').focus();return $('err1').textContent=p1}
   const fee=AV.feePerGuest,h=AV.lateHours;
   $('summary').innerHTML=`<div class="sum"><span>When</span><b>${esc(shortDay(sel.date))} · ${esc(sel.time)}</b></div>
-    <div class="sum"><span>Party</span><b>${size} guest${size>1?'s':''}</b></div><div class="sum"><span>Due today</span><b id="dueToday">$0</b></div>`;
+    <div class="sum"><span>Party</span><b>${size} guest${size>1?'s':''}</b></div><div class="sum"><span>Due now</span><b id="dueToday">$0</b></div>`;
   $('agreeText').innerHTML=`By tapping <b>Agree &amp; confirm</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   const btn=$('toPay');btn.disabled=true;btn.textContent='Holding your spot…';
   try{
@@ -713,7 +713,7 @@ function renderNeedCard(){
   $('mCard').innerHTML=`<div class="sum"><span>Name</span><b>${esc(b.name)}</b></div>
     <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
     <div class="sum"><span>Party</span><b>${b.size} guest${b.size>1?'s':''}</b></div>
-    <div class="policy"><b>A card holds your spot.</b> Nothing is charged today.${until?` We're holding your spot until ${esc(until)}.`:''}
+    <div class="policy"><b>A card holds your spot.</b> You won’t be charged to book.${until?` We're holding your spot until ${esc(until)}.`:''}
       <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
       <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
       <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul></div>
