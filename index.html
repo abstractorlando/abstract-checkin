@@ -1087,7 +1087,9 @@ function showForm(on){$('ciForm').classList.toggle('hide',!on);$('ciHint').class
 /* ---------- + WALK-IN: they're standing here, so it's one form: their details + every guest's FT/RG and phone ----------
    On "Check in" the booking is made first (same as + BOOKING with "they're here now"), then the party is checked in. */
 let WALKIN=false;
-function startWalkIn(){
+function startWalkIn(force){
+  if(force!==true&&formDirty()){askBox({icon:'✋',title:'Save this party first?',yes:'Stay here',no:'Leave without saving',
+    html:`<p>You marked guests FT or RG on <b>${esc($('res').value||'this party')}</b> but haven't checked them in yet.</p><p class="muted" style="font-size:15px">Tap <b>Check in</b> at the bottom first to save who's here and their phone numbers.</p>`}).then(stay=>{if(!stay)startWalkIn(true)});return}
   resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,walkTime(d));markStarted();
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
   $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
@@ -1152,7 +1154,7 @@ async function saveAndPrint(){
   if(later.length){later.forEach(g=>g.el.classList.add('need'));
     const nm=later.map(g=>g.name).filter(Boolean),who=nm.length?nm.map(n=>'<b>'+esc(n)+'</b>').join(', '):(later.length+' guest'+(later.length>1?'s':''));
     if(!await askBox({icon:'🎨',title:`Check in ${here.length} of ${all.length} now?`,yes:`Check in ${here.length}`,no:'Go back',
-      html:`<p>${who} ${later.length>1?"don't":"doesn't"} have FT or RG yet.</p><p class="muted" style="font-size:15px">${picked?'They stay on the booking. When they arrive, check them in from the Visits tab.':'They won\'t be checked in.'}</p>`}))return}
+      html:`<p>${who} ${later.length>1?"don't":"doesn't"} have FT or RG yet.</p><p class="muted" style="font-size:15px">${picked?'They stay on the booking. When they arrive, tap the reservation on the Manifest to check them in.':'They won\'t be checked in.'}</p>`}))return}
   const guests=here.map(g=>({name:g.name,type:g.type,projects:g.projects,phone:g.phone?fmtPhone(g.phone):'',tag:g.tag}));
   const em=$('em').value.trim();
   if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Check the email');$('em').focus();return}
@@ -1863,7 +1865,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131555';
+const BUILD='202612131615';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2721,7 +2723,9 @@ function viewBooking(row){
       +F('Colors / palette',g.colors?'🎨 '+esc(g.colors):'')+F('Profile notes',g.notes?'💜 '+esc(g.notes):'')
       +`<button class="btn ghost small" style="margin-top:4px" onclick="closeBk();openGuest('${k}')">Open guest profile</button>`,'gp');
   const btn=(label,fn,cls)=>`<button class="btn ${cls||'ghost'}" onclick="${fn}">${label}</button>`;
-  const main=b.partyId?btn('See their check-in',`closeBk();openParty('${b.partyId}','${b.date}')`,'main')
+  const rest=b.partyId?b.size-(b.checked||b.size)-(b.nsGuests||0):0;
+  const main=b.partyId&&rest>0?btn(`Check in the rest (${rest} still coming)`,`closeBk();checkInRest('${b.partyId}','${b.date}','${esc(b.reservation).replace(/'/g,'&#39;')}')`,'main')+`<div style="margin-top:8px">${btn('See their check-in',`closeBk();openParty('${b.partyId}','${b.date}')`)}</div>`
+    :b.partyId?btn('See their check-in',`closeBk();openParty('${b.partyId}','${b.date}')`,'main')
     :active?btn('Check in this party',`closeBk();pick(${b.row})`,'main'):'';
   const acts=active?[btn('Reschedule',`openMove('${k}')`),btn('Cancel',`staffAct('${k}','cancel')`),btn('No-show',`staffAct('${k}','noshow')`)]
     :!b.partyId?[...(/Cancel/.test(b.status)?[btn('Reschedule to another day',`openMove('${k}')`,'main')]:[]),btn('Undo · put back on the list',`staffAct('${k}','restore')`)]:[];
@@ -2805,7 +2809,25 @@ async function resend(k,how){
   if(!confirm(`Send ${b.reservation} their booking confirmation again by ${how}?`))return;
   try{const d=await call('resendConfirmation',b.key,how);toast(how==='text'?'Text sent ✓':'Email sent ✓');loadBkMsgs(b,d)}catch(e){toast(e.message||String(e),6000)}
 }
-function pick(row){
+/* Manifest: a party that's partly here. Show only the guests still coming, with FT/RG (and No-show) right here. */
+async function checkInRest(id,date,name){
+  const m=document.createElement('div');m.className='modal';m.id='restModal';
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:560px"><div class="mhead"><b style="font-size:20px">CHECK IN THE REST</b><button class="btn ghost small" onclick="$('restModal').remove()" aria-label="Close">✕</button></div>
+    <p class="muted" style="margin:0 0 10px">${esc(name||'')}'s party · tap FT or RG as each guest walks in</p><div id="restBody"><p class="muted">Loading…</p></div></div>`;
+  document.body.appendChild(m);
+  try{const L=await call('getDay',date);const p=groupParties((L||[]).filter(g=>g.partyId===id))[0];
+    if(!p){$('restBody').innerHTML='<p class="muted">Could not find this party. Tap Refresh and try again.</p>';return}
+    parties[id]=p;p.forEach(g=>cache[g.row]=g);
+    const h=waitingHtml(p).replace(/wn_/g,'wm_');   // own ids, so they don't clash with the Visits list
+    $('restBody').innerHTML=h||'<p style="font-weight:600;color:#1a8f5a">✓ Everyone in this party is checked in.</p>';
+    $('restBody').insertAdjacentHTML('beforeend',`<p class="muted" style="font-size:13px;margin:12px 0 0">Checked in so far: ${p.map(g=>esc(g.name)).join(', ')}</p>`)}
+  catch(e){$('restBody').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p>`}
+}
+/* the check-in form has guests marked but not saved yet */
+function formDirty(){return !$('ciForm').classList.contains('hide')&&[...$('guests').children].some(g=>g.dataset.type)}
+function pick(row,force){
+  if(!force&&formDirty()){askBox({icon:'✋',title:'Save this party first?',yes:'Stay here',no:'Leave without saving',
+    html:`<p>You marked guests FT or RG on <b>${esc($('res').value||'this party')}</b> but haven't checked them in yet.</p><p class="muted" style="font-size:15px">Tap <b>Check in</b> at the bottom first to save who's here and their phone numbers. Then open the next reservation.</p>`}).then(stay=>{if(!stay)pick(row,true)});return}
   const b=bookingByRow(row);if(!b)return;
   if(b.date!==$('dt').value){$('dt').value=b.date;fillTimes($('tm'),b.date,b.time)}
   if(b.partyId){openParty(b.partyId,b.date);return}
