@@ -105,6 +105,9 @@
   .pj.multi{border-color:var(--purp)}.pj.multi span{color:var(--purp)}
   .seg button.on.ft{background:var(--teal);color:#fff}
   .seg button.on.rg{background:var(--mag);color:#fff}
+  .seg button.nsb{width:auto;padding:0 10px;font-size:12px;border-left:2px solid var(--line);color:#c40056} .seg button.nsb.on{background:#c40056;color:#fff}
+  #guests.wk .seg button.nsb{display:none}   /* walk-ins are all here */
+  .g.isns input:not(.gph){text-decoration:line-through;color:var(--muted)} .g.isns .gp{opacity:.35;pointer-events:none}
   .g.need .seg{outline:3px solid #f5a623;outline-offset:2px;border-radius:12px}
   .x{border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;width:36px;height:44px}
   .btn{border:0;border-radius:999px;font:700 16px Poppins;padding:14px 22px;cursor:pointer;min-height:48px}
@@ -506,7 +509,7 @@
     </div>
     <div class="card">
       <label class="l">Guests · tap <b>FT</b> (first timer) or <b>RG</b> (returning) for each guest who's here</label>
-      <p class="muted" style="margin:-2px 0 8px;font-size:13px">Part of the party still on the way? Leave their FT/RG blank. They stay on the booking and you can check them in when they arrive. Ask each guest for their phone. Kid on a parent's number: tap UNDER 18. Adult using someone else's number: tap SHARES #.</p>
+      <p class="muted" style="margin:-2px 0 8px;font-size:13px">Part of the party still on the way? Leave their FT/RG blank. They stay on the booking and you can check them in when they arrive. Never came? Tap NO-SHOW. Ask each guest for their phone. Kid on a parent's number: tap UNDER 18. Adult using someone else's number: tap SHARES #.</p>
       <div id="evBar" class="evbar hide"><button type="button" class="pt" id="evBtn" onclick="setEvent(!$('guests').classList.contains('ev'))">EVENT · SKIP PHONES</button>
         <span class="muted" id="evTxt">Team building or private event? Skip the phones for this party.</span></div>
       <div id="guests" class="gl"></div>
@@ -1067,11 +1070,11 @@ function phoneProblem(name,ph,tag){
 function addGuest(name='',type='',projects=1,phone=''){
   const wrap=document.createElement('div');wrap.className='g';
   wrap.innerHTML=`<span class="n"></span><input placeholder="First name" value="${esc(name)}" autocomplete="off">
-    <div class="seg"><button type="button" class="ft">FT</button><button type="button" class="rg">RG</button></div>
+    <div class="seg"><button type="button" class="ft">FT</button><button type="button" class="rg">RG</button><button type="button" class="nsb" title="Booked but never came">NO-SHOW</button></div>
     <button class="x" type="button" aria-label="Remove guest">×</button>${phoneBlock(phone,'')}`;
-  const [ft,rg]=wrap.querySelectorAll('.seg button');
-  const set=t=>{wrap.dataset.type=t;ft.classList.toggle('on',t==='FT');rg.classList.toggle('on',t==='RG');wrap.classList.remove('need')};
-  ft.onclick=()=>set('FT');rg.onclick=()=>set('RG');set(type);
+  const [ft,rg,nsb]=wrap.querySelectorAll('.seg button');
+  const set=t=>{wrap.dataset.type=t;ft.classList.toggle('on',t==='FT');rg.classList.toggle('on',t==='RG');nsb.classList.toggle('on',t==='NS');wrap.classList.toggle('isns',t==='NS');wrap.classList.remove('need')};
+  ft.onclick=()=>set('FT');rg.onclick=()=>set('RG');nsb.onclick=()=>set(wrap.dataset.type==='NS'?'':'NS');set(type);
   wrap.dataset.projects=Math.min(Math.max(projects||1,1),9);
   wrap.querySelector('.x').onclick=()=>{wrap.remove();renum()};
   wrap.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addGuest();}}));
@@ -1092,7 +1095,7 @@ function startWalkIn(force){
     html:`<p>You marked guests FT or RG on <b>${esc($('res').value||'this party')}</b> but haven't checked them in yet.</p><p class="muted" style="font-size:15px">Tap <b>Check in</b> at the bottom first to save who's here and their phone numbers.</p>`}).then(stay=>{if(!stay)startWalkIn(true)});return}
   resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,walkTime(d));markStarted();
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
-  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
+  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('guests').classList.add('wk');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
   $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('wkQ').focus(),300);
 }
 /* walk-in: look up a returning guest and fill in their name, phone and email in one tap */
@@ -1134,7 +1137,7 @@ async function walkBook(reservation,all,force){
   for(let t=0;t<4;t++){const L=await call('getBookings',d.date);const b=(L||[]).find(x=>x.bookingId===r.id);if(b)return b;await new Promise(z=>setTimeout(z,800))}
   throw new Error('The booking was made but didn\'t show up yet. Tap it on the list to check them in.');
 }
-function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
+function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');$('guests').classList.remove('wk');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
 
 /* branded yes/no box (instead of the browser's plain popup). Resolves true for OK, false for Cancel. */
 function askBox(o){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.style.zIndex=30;
@@ -1146,7 +1149,10 @@ async function saveAndPrint(){NSNOW=null;
   const reservation=$('res').value.trim();
   const rowsEl=[...$('guests').children],all=rowsEl.map(g=>Object.assign({el:g,name:cap(g.querySelector('input').value),type:g.dataset.type,projects:+g.dataset.projects||1},phoneOf(g.querySelector('.gp'))));
   if(!reservation){toast('Add the reservation name');$('res').focus();return}
-  const here=all.filter(g=>g.type),later=all.filter(g=>!g.type);
+  const here=all.filter(g=>g.type==='FT'||g.type==='RG'),nsG=all.filter(g=>g.type==='NS'),later=all.filter(g=>!g.type);
+  if(nsG.length&&!picked){toast('No-show only works on a booked party. Remove that guest instead (×).',5000);return}
+  if(!here.length&&nsG.length){toast('Nobody here yet? Leave this for now. If the whole party never came, open their booking and tap No-show.',6000);return}
+  NSNOW=nsG.length?nsG.map(g=>g.name||'Guest'):null;
   if(!here.length){all.forEach(g=>g.el.classList.add('need'));toast('Tap FT or RG for each guest who\'s here',4000);return}
   const noName=here.find(g=>!g.name);if(noName){noName.el.querySelector('input').focus();toast('Add a first name for each guest who\'s here');return}
   const ev=$('guests').classList.contains('ev');if(ev)here.forEach(g=>{g.phone='';g.tag='EVENT'});
@@ -1154,12 +1160,9 @@ async function saveAndPrint(){NSNOW=null;
   if(WALKIN&&!picked&&later.length){later.forEach(g=>g.el.classList.add('need'));toast('Tap FT or RG for every guest. Walk-ins are all here.',4000);return}
   if(later.length){later.forEach(g=>g.el.classList.add('need'));
     const nm=later.map(g=>g.name).filter(Boolean),who=nm.length?nm.map(n=>'<b>'+esc(n)+'</b>').join(', '):(later.length+' guest'+(later.length>1?'s':''));
-    const one=later.length===1,them=nm.length?nm.join(', '):(one?'They':'They');
-    const ans=await askBox({icon:'🎨',title:`Check in ${here.length} of ${all.length} now?`,yes:'Still coming',no:'Go back',
-      third:picked?`${nm.length?nm.join(', '):later.length+' guest'+(one?'':'s')} ${one?'is a':'are'} no-show · check in ${here.length}`:'',
-      html:`<p>${who} ${one?"doesn't":"don't"} have FT or RG yet.</p><p class="muted" style="font-size:15px">${picked?`<b>Still coming:</b> they stay on the booking. When they arrive, tap the reservation on the Manifest.<br><b>No-show:</b> they're marked a no-show and the stickers print QTY ${Math.max(here.length,Math.max(all.length,+picked.size||0)-later.length)}.`:'They won\'t be checked in.'}</p>`});
-    if(!ans)return;
-    if(ans==='third')NSNOW=later.map(g=>g.name||'Guest')}
+    const one=later.length===1;
+    if(!await askBox({icon:'🎨',title:`Check in ${here.length} of ${all.length} now?`,yes:`Check in ${here.length}`,no:'Go back',
+      html:`<p>${who} ${one?"doesn't":"don't"} have FT, RG or No-show yet.</p><p class="muted" style="font-size:15px">${picked?'They stay on the booking as still coming. When they arrive, tap the reservation on the Manifest. Never came? Go back and tap NO-SHOW.':'They won\'t be checked in.'}</p>`}))return}
   const guests=here.map(g=>({name:g.name,type:g.type,projects:g.projects,phone:g.phone?fmtPhone(g.phone):'',tag:g.tag}));
   const em=$('em').value.trim();
   if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Check the email');$('em').focus();return}
@@ -1873,7 +1876,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131620';
+const BUILD='202612131630';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
