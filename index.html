@@ -477,6 +477,9 @@
     <div id="ciForm" class="hide">
     <div class="card" id="formTop">
       <div id="pickBar" class="pickbar hide"></div>
+      <div id="wkFind" class="hide" style="margin-bottom:14px"><label class="l" for="wkQ">Been here before? Find them</label>
+        <input id="wkQ" type="search" placeholder="Search name, phone or email" autocomplete="off" oninput="wkSearch()">
+        <div id="wkRes"></div></div>
       <label class="l" for="res">Reservation name</label>
       <input id="res" placeholder="e.g. Beatriz Castro Silva" autocomplete="off" onblur="walkFill()">
       <div class="row" style="margin-top:12px">
@@ -1068,9 +1071,22 @@ let WALKIN=false;
 function startWalkIn(){
   resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,nearestTime());
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
-  $('saveBtn').textContent='Check in walk-in & print';
-  $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('res').focus(),300);
+  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('wkQ').value='';$('wkRes').innerHTML='';
+  $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('wkQ').focus(),300);
 }
+/* walk-in: look up a returning guest and fill in their name, phone and email in one tap */
+let WKT=null,WKP=[];
+function wkSearch(){clearTimeout(WKT);const q=$('wkQ').value.trim();if(q.length<2){$('wkRes').innerHTML='';return}
+  WKT=setTimeout(async()=>{$('wkRes').innerHTML='<p class="muted" style="margin:8px 2px 0">Searching…</p>';
+    try{const L=await call('searchPeople',q);if($('wkQ').value.trim()!==q)return;WKP=(L||[]).filter(o=>o.phone||o.email).slice(0,6);
+      $('wkRes').innerHTML=WKP.length?WKP.map((o,i)=>`<button type="button" class="btn ghost" style="display:block;width:100%;text-align:left;margin-top:8px;padding:10px 14px" onclick="wkPick(${i})"><b>${esc(o.reservation||'Guest')}</b><br><span class="muted" style="font-size:13px">${esc([o.phone,o.email].filter(Boolean).join(' · '))}${o.visits?' · '+o.visits+' past visit'+(o.visits>1?'s':''):''}</span></button>`).join('')
+        :'<p class="muted" style="margin:8px 2px 0">No one found. Fill in their details below as a new guest.</p>'}
+    catch(e){$('wkRes').innerHTML='<p class="muted" style="margin:8px 2px 0">Could not search. Fill in their details below.</p>'}},350)}
+function wkPick(i){const o=WKP[i];if(!o)return;
+  $('res').value=o.reservation||'';$('ph').value=o.phone?fmtPhone(o.phone):'';$('em').value=o.email||'';walkFill();
+  const g1=$('guests').querySelector('.g');if(g1&&!g1.dataset.type){const rg=g1.querySelector('.seg .rg');if(rg)rg.click()}
+  $('wkRes').innerHTML=`<p style="margin:8px 2px 0;color:#1a8f5a;font-weight:600">✓ ${esc(o.reservation||'Guest')} filled in below${o.email?'':'. Add their email'}.</p>`;$('wkQ').value='';
+  if(!o.email)setTimeout(()=>$('em').focus(),50)}
 // walk-in: the booker's first name and number fill guest 1 (staff can change them)
 function walkFill(){if(!WALKIN)return;const g1=$('guests').querySelector('.g');if(!g1)return;
   const n=g1.querySelector('input'),ph=g1.querySelector('.gph');
@@ -1089,7 +1105,7 @@ async function walkBook(reservation,all,force){
   for(let t=0;t<4;t++){const L=await call('getBookings',d.date);const b=(L||[]).find(x=>x.bookingId===r.id);if(b)return b;await new Promise(z=>setTimeout(z,800))}
   throw new Error('The booking was made but didn\'t show up yet. Tap it on the list to check them in.');
 }
-function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
+function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
 
 async function saveAndPrint(){
   const reservation=$('res').value.trim();
@@ -1813,7 +1829,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612121705';
+const BUILD='202612131430';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
