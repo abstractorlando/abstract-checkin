@@ -105,9 +105,10 @@
   .pj.multi{border-color:var(--purp)}.pj.multi span{color:var(--purp)}
   .seg button.on.ft{background:var(--teal);color:#fff}
   .seg button.on.rg{background:var(--mag);color:#fff}
-  .seg button.nsb{width:auto;padding:0 10px;font-size:12px;border-left:2px solid var(--line);color:#c40056} .seg button.nsb.on{background:#c40056;color:#fff}
-  #guests.wk .seg button.nsb{display:none}   /* walk-ins are all here */
-  .g.isns input:not(.gph){text-decoration:line-through;color:var(--muted)} .g.isns .gp{opacity:.35;pointer-events:none}
+  .nsb{margin-left:auto;flex:none;background:#fff;border:2px dashed #e7b3c9;border-radius:10px;color:#c40056;font:800 11px Poppins;letter-spacing:.04em;padding:0 10px;min-height:40px;cursor:pointer}
+  .nsb.on{background:#c40056;border:2px solid #c40056;color:#fff}
+  #guests.wk .nsb{display:none}   /* walk-ins are all here */
+  .g.isns input:not(.gph){text-decoration:line-through;color:var(--muted)} .g.isns .gp>:not(.nsb){opacity:.35;pointer-events:none} .g.isns .seg{opacity:.5}
   .g.need .seg{outline:3px solid #f5a623;outline-offset:2px;border-radius:12px}
   .x{border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;width:36px;height:44px}
   .btn{border:0;border-radius:999px;font:700 16px Poppins;padding:14px 22px;cursor:pointer;min-height:48px}
@@ -1070,9 +1071,12 @@ function phoneProblem(name,ph,tag){
 function addGuest(name='',type='',projects=1,phone=''){
   const wrap=document.createElement('div');wrap.className='g';
   wrap.innerHTML=`<span class="n"></span><input placeholder="First name" value="${esc(name)}" autocomplete="off">
-    <div class="seg"><button type="button" class="ft">FT</button><button type="button" class="rg">RG</button><button type="button" class="nsb" title="Booked but never came">NO-SHOW</button></div>
+    <div class="seg"><button type="button" class="ft">FT</button><button type="button" class="rg">RG</button></div>
     <button class="x" type="button" aria-label="Remove guest">×</button>${phoneBlock(phone,'')}`;
-  const [ft,rg,nsb]=wrap.querySelectorAll('.seg button');
+  const [ft,rg]=wrap.querySelectorAll('.seg button');
+  // NO-SHOW sits apart (far right of the phone row) so nobody taps it by mistake
+  const nsb=document.createElement('button');nsb.type='button';nsb.className='nsb';nsb.title='Booked but never came';nsb.textContent='NO-SHOW';
+  (wrap.querySelector('.gp')||wrap).appendChild(nsb);
   const set=t=>{wrap.dataset.type=t;ft.classList.toggle('on',t==='FT');rg.classList.toggle('on',t==='RG');nsb.classList.toggle('on',t==='NS');wrap.classList.toggle('isns',t==='NS');wrap.classList.remove('need')};
   ft.onclick=()=>set('FT');rg.onclick=()=>set('RG');nsb.onclick=()=>set(wrap.dataset.type==='NS'?'':'NS');set(type);
   wrap.dataset.projects=Math.min(Math.max(projects||1,1),9);
@@ -1876,7 +1880,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131630';
+const BUILD='202612131640';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
