@@ -338,6 +338,11 @@
   @media (display-mode:standalone) and (max-width:640px){.modal{padding-top:calc(14px + max(env(safe-area-inset-top),50px))}.mbox{max-height:calc(100dvh - 40px - max(env(safe-area-inset-top),50px) - env(safe-area-inset-bottom))}}
   .mhead{position:sticky;top:-24px;margin:-24px -24px 6px;padding:18px 18px 12px 24px;background:#fff;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line,#eee);text-align:left}
   .mhead .bkx{position:static;float:none;margin:0;flex:none}
+  .mbox.askbox{max-width:440px;padding:0;overflow:hidden;text-align:left} .askbox .askf .btn{white-space:nowrap}
+  .askbox .askh{background:var(--purp);color:#fff;padding:18px 22px;display:flex;align-items:center;gap:12px}
+  .askbox .askh b{font-size:20px;letter-spacing:.02em} .askbox .askh i{font-style:normal;font-size:24px}
+  .askbox .askb{padding:18px 22px 6px;font-size:16px;line-height:1.45;color:var(--ink)} .askbox .askb p{margin:0 0 10px}
+  .askbox .askf{display:flex;gap:10px;padding:12px 22px 22px} .askbox .askf .btn{flex:1;margin:0}
   .mbox{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:360px;text-align:center;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
   .arr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:8px;font:500 16px Poppins;color:var(--ink);cursor:pointer;min-height:54px}
   .arr:hover{border-color:var(--teal)}
@@ -1129,6 +1134,11 @@ async function walkBook(reservation,all,force){
 }
 function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
 
+/* branded yes/no box (instead of the browser's plain popup). Resolves true for OK, false for Cancel. */
+function askBox(o){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.style.zIndex=30;
+  m.innerHTML=`<div class="mbox askbox" role="dialog" aria-modal="true"><div class="askh"><i>${o.icon||'✋'}</i><b>${esc(o.title)}</b></div>
+    <div class="askb">${o.html}</div><div class="askf"><button class="btn ghost" data-a="0">${esc(o.no||'Go back')}</button><button class="btn main" data-a="1">${esc(o.yes||'OK')}</button></div></div>`;
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.a==='1')});document.body.appendChild(m);setTimeout(()=>m.querySelector('[data-a="1"]').focus(),30)})}
 async function saveAndPrint(){
   const reservation=$('res').value.trim();
   const rowsEl=[...$('guests').children],all=rowsEl.map(g=>Object.assign({el:g,name:cap(g.querySelector('input').value),type:g.dataset.type,projects:+g.dataset.projects||1},phoneOf(g.querySelector('.gp'))));
@@ -1140,7 +1150,9 @@ async function saveAndPrint(){
   const badPh=!ev&&here.find(g=>phoneProblem(g.name,g.phone,g.tag));if(badPh){badPh.el.querySelector('.gph').focus();toast(phoneProblem(badPh.name,badPh.phone,badPh.tag),4000);return}
   if(WALKIN&&!picked&&later.length){later.forEach(g=>g.el.classList.add('need'));toast('Tap FT or RG for every guest. Walk-ins are all here.',4000);return}
   if(later.length){later.forEach(g=>g.el.classList.add('need'));
-    if(!confirm(`Check in ${here.length} of ${all.length} now?\n\n${later.length} guest${later.length>1?'s have':' has'} no FT/RG yet${later.some(g=>g.name)?' ('+later.map(g=>g.name).filter(Boolean).join(', ')+')':''}. ${picked?'They stay on the booking. When they arrive, check them in from the Visits tab.':'They won\'t be checked in.'}`))return}
+    const nm=later.map(g=>g.name).filter(Boolean),who=nm.length?nm.map(n=>'<b>'+esc(n)+'</b>').join(', '):(later.length+' guest'+(later.length>1?'s':''));
+    if(!await askBox({icon:'🎨',title:`Check in ${here.length} of ${all.length} now?`,yes:`Check in ${here.length}`,no:'Go back',
+      html:`<p>${who} ${later.length>1?"don't":"doesn't"} have FT or RG yet.</p><p class="muted" style="font-size:15px">${picked?'They stay on the booking. When they arrive, check them in from the Visits tab.':'They won\'t be checked in.'}</p>`}))return}
   const guests=here.map(g=>({name:g.name,type:g.type,projects:g.projects,phone:g.phone?fmtPhone(g.phone):'',tag:g.tag}));
   const em=$('em').value.trim();
   if(em&&!/^\S+@\S+\.\S+$/.test(em)){toast('Check the email');$('em').focus();return}
@@ -1851,7 +1863,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131540';
+const BUILD='202612131555';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
