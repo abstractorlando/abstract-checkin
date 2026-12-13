@@ -588,7 +588,7 @@
 <div id="print"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<div id="printModal" class="modal hide" data-keep="1"><div class="mbox">
+<div id="printModal" class="modal hide" data-keep="1" style="z-index:40"><div class="mbox">
   <div style="font-size:44px">🏷️</div><h2 id="pmCount" style="margin:6px 0 4px">Stickers</h2>
   <p class="muted" id="pmSub" style="margin:0 0 18px">ready for the Rollo</p>
   <button class="btn main" id="pmGo" onclick="sendToPrinter()">Print</button>
@@ -1579,7 +1579,11 @@ async function arrive(id,inp,type,extra){
   // lock this guest's buttons right away so extra taps don't check them in twice
   const row=$(inp).closest('.gi'),btns=row?[...row.querySelectorAll('button')]:[];btns.forEach(x=>x.disabled=true);
   const lbl=row&&row.querySelector('.muted');if(lbl)lbl.textContent='Checking in…';
-  try{const g=await call('addGuestToParty',id,n,type,!!extra,phone?fmtPhone(phone):'',tag);cache[g.row]=g;if(!g.dup)printLabels([g]);toast(g.dup?`${g.name} was already checked in`:`Checked in ${g.name} (${type})`);if(row)row.style.opacity=.5;setTimeout(refreshView,1500)}
+  try{const g=await call('addGuestToParty',id,n,type,!!extra,phone?fmtPhone(phone):'',tag);cache[g.row]=g;if(!g.dup)printLabels([g]);toast(g.dup?`${g.name} was already checked in`:`Checked in ${g.name} (${type})`);if(row)row.style.opacity=.5;if(lbl)lbl.textContent='✓ Checked in';
+    // from Manifest "Check in the rest": close it once everyone's in, so the Print box is right there
+    const rm=$('restModal');if(rm&&row&&rm.contains(row)){row.innerHTML=`<p style="margin:6px 0;font-weight:700;color:#1a8f5a">✓ ${esc(g.name)} checked in (${type}) · sticker #${g.num||''} printing</p>`;
+      if(![...rm.querySelectorAll('.gi')].some(x=>x.querySelector('button:not([disabled])')))setTimeout(()=>{const z=$('restModal');if(z)z.remove()},1200)}
+    setTimeout(refreshView,1500)}
   catch(e){toast('Could not check in: '+(e.message||e));btns.forEach(x=>x.disabled=false);if(lbl)lbl.textContent='Arrived?'}
   finally{setTimeout(()=>delete ARRIVING[k],3000)}
 }
@@ -1880,7 +1884,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131640';
+const BUILD='202612131650';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
