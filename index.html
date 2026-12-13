@@ -748,9 +748,7 @@ function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';
 function walkTime(d){const now=Date.now(),ts=timesFor(d);
   const going=ts.filter(t=>{const x=now-dateTime(d,t);return x>=0&&x<=60*60000});if(going.length)return going[going.length-1];
   return ts.find(t=>dateTime(d,t)>now)||nearestTime()}
-// label classes that already started today, so the team sees they can still add a walk-in to them
-function markStarted(){const d=$('dt').value;if(!WALKIN||d!==today())return;
-  [...$('tm').options].forEach(o=>{const t=o.value||o.textContent;o.value=t;o.textContent=dateTime(d,t)<=Date.now()?t+' (started)':t})}
+function markStarted(){}
 function nearestTime(){
   const now=new Date(),mins=now.getHours()*60+now.getMinutes();
   const toM=t=>{let [h,mm]=t.split(/[: ]/);h=+h;const pm=/PM/.test(t);if(pm&&h!==12)h+=12;if(!pm&&h===12)h=0;return h*60+ +mm};
@@ -1838,7 +1836,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612131510';
+const BUILD='202612131515';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
