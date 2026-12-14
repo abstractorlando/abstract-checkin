@@ -23,14 +23,26 @@
   .stamp.gt{border:2.5px dashed var(--gold2);color:var(--gold3);background:#fffaf0;font-size:20px}
   .count{margin:0 0 4px;font-size:17px;font-weight:700}
   .sub{margin:0;color:var(--muted);font-size:14.5px}
-  .gold{position:relative;overflow:hidden;border-radius:18px;padding:22px 20px 20px;color:#3b2a00;
-    background:linear-gradient(135deg,var(--gold1) 0%,#f3d979 22%,var(--gold2) 48%,#f6e29a 70%,#c99a2e 100%);box-shadow:0 10px 26px rgba(168,125,20,.35),inset 0 1px 0 rgba(255,255,255,.6)}
-  .gold:after{content:"";position:absolute;inset:-40% -20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%);pointer-events:none}
-  .gold .k{font-weight:800;letter-spacing:3px;font-size:11.5px;opacity:.8}
-  .gold h2{margin:4px 0 6px;font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.05}
-  .gold .val{margin:0 0 12px;font-size:16px;font-weight:700}
-  .gold .exp{display:inline-block;background:rgba(59,42,0,.88);color:#fbe7a1;border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700}
-  .terms{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}.terms li{margin:0 0 4px}
+  .gold{position:relative;overflow:hidden;border-radius:22px;padding:26px 22px 24px;text-align:center;color:#3b2a00;
+    background:radial-gradient(120% 90% at 50% 0%,#fff6cf 0%,rgba(255,246,207,0) 55%),linear-gradient(135deg,#f9eab0 0%,#ecc95f 25%,#d4a836 50%,#f3d97f 72%,#b9861f 100%);
+    box-shadow:0 14px 34px rgba(168,125,20,.38),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(120,85,10,.25)}
+  .gold:before{content:"";position:absolute;inset:9px;border:1.5px solid rgba(91,62,0,.35);border-radius:16px;pointer-events:none}
+  .gold:after{content:"";position:absolute;top:-60%;left:-60%;width:60%;height:220%;transform:rotate(20deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+  @keyframes shine{0%,55%{left:-60%}100%{left:140%}}
+  @media(prefers-reduced-motion:reduce){.gold:after{animation:none;display:none}}
+  .gold .k{font-weight:800;letter-spacing:4px;font-size:11px;opacity:.75}
+  .gold .star{font-size:13px;letter-spacing:6px;opacity:.6;margin:6px 0 0}
+  .gold h2{margin:2px 0 4px;font-family:Fraunces,Georgia,serif;font-size:38px;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+  .gold .val{margin:8px auto 16px;max-width:320px;font-size:15.5px;text-wrap:balance;font-weight:700;line-height:1.35}
+  .gold .val b{font-size:22px;display:block}
+  .gold .exp{position:relative;z-index:1;display:inline-block;background:#3b2a00;color:#ffe9a3;border-radius:14px;padding:10px 18px;line-height:1.3}
+  .gold .exp small{display:block;font-size:11px;letter-spacing:2px;font-weight:700;opacity:.8}
+  .gold .exp b{font-size:17px}
+  .gold .use{margin:12px 0 0;font-size:13.5px;font-weight:700}
+  .tc{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#fffaf0;border:1px solid #f0dfae;font-size:13.5px;color:#4a3a12}
+  .tc h4{margin:0 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+  .tc p{margin:0 0 8px}.tc p:last-child{margin:0}
   .note{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#fff7e6;border:1px solid #f3dfae;font-size:14px;color:#6b5414}
   .vis{margin:16px 0 0;border-top:1px solid var(--line)}
   .vis h3{margin:14px 0 6px;font-size:14px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
@@ -51,38 +63,40 @@
 <header class="top">
   <div class="brand">ABSTRACT ORLANDO</div>
   <h1>Your Rewards Card</h1>
-  <p>Every visit earns a punch. 4 punches earns a Golden Ticket: a free project, up to $200.</p>
+  <p>Every visit earns a punch. 4 punches earns a Golden Ticket: a complimentary project, up to $200.</p>
 </header>
 <main id="app"><section class="card err">Loading your card…</section></main>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbwvba_1OZKz5alSsEVV8pXWKUQJN5wmur6ACjaUD1grRUbJoFN0zJJ5verK4omhuygcKw/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const WHAT={punch:['Punched','ok'],'gt+punch':['Golden Ticket used + punched','gd'],gt:['Golden Ticket used','gd'],free:['Free project · no punch','fr'],pending:['Pending','pd']};
+const WHAT={punch:['Punched','ok'],'gt+punch':['Golden Ticket used + punched','gd'],gt:['Golden Ticket used','gd'],free:['Complimentary · no punch','fr'],pending:['Pending','pd']};
 function cardHtml(c,i,many){
   const title=c.own?(many?'Your card':'Your card'):`${esc(c.first)}'s card`;
   let top;
   if(c.open){
-    top=`<div class="gold"><div class="k">ABSTRACT ORLANDO</div><h2>Golden Ticket</h2>
-      <p class="val">One free project, up to $200</p>
-      <span class="exp">${c.open.earnedToday?'Use it today on a 2nd project, or on your next visit':'Use it on your next visit'} · by ${esc(c.open.expires)}</span></div>
-      <ul class="terms"><li>Must be used on your very next visit, and before it expires. Once it expires, it can't be redeemed.</li>
-      <li>One project from our regular menu. Not for custom orders or commissions.</li>
-      <li>Can't be split, exchanged for cash or combined with other offers. An 18% gratuity is added.</li></ul>`;
+    top=`<div class="gold"><div class="k">ABSTRACT ORLANDO</div><div class="star">★ ★ ★</div><h2>Golden Ticket</h2>
+      <p class="val">Your Golden Ticket entitles you to<b>ONE complimentary art project</b>valued up to $200 at Abstract Orlando!</p>
+      <div class="exp"><small>EXPIRES</small><b>${esc(c.open.expires)}</b></div>
+      <p class="use">${c.open.earnedToday?'Use it today on a 2nd project, or on your very next visit.':'Must be used on your very next visit.'}</p></div>
+      <div class="tc"><h4>Terms &amp; Conditions</h4>
+      <p>Valid for one project from our regular menu only, up to a maximum value of $200. Excludes custom orders, commissions, and discontinued or off-menu items.</p>
+      <p>Cannot be split between multiple projects, redeemed for cash, or used as a gift card. An automatic 18% gratuity will be added to the check upon redemption.</p>
+      <p>Must be used on your very next visit and before the expiration date above. Once it expires or is skipped on your next visit, it can no longer be redeemed.</p></div>`;
   }else{
     const left=c.need-c.punches;
     top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:k===c.need-1?`<div class="stamp gt">🎟</div>`:`<div class="stamp">${k+1}</div>`).join('')}</div>
       <p class="count">${c.punches} of ${c.need} punches</p>
       <p class="sub">${c.own?(left===1?'1 more visit and you earn your Golden Ticket!':`${left} more visits to earn your Golden Ticket.`):(left===1?`1 more visit and ${esc(c.first)} earns a Golden Ticket!`:`${left} more visits for ${esc(c.first)} to earn a Golden Ticket.`)}</p>`;
   }
-  const pend=c.pending?`<div class="note">⏳ Your latest visit gets its punch once our team adds your projects to it, usually by the next day. Visits where every project was free, or the Golden Ticket project, don't earn a punch.</div>`:'';
+  const pend=c.pending?`<div class="note">⏳ Your latest visit gets its punch once our team adds your projects to it, usually by the next day.</div>`:'';
   const vis=c.visits.length?`<div class="vis"><h3>Visits</h3>${c.visits.map(v=>{const w=WHAT[v.what]||['',''];return `<div class="vr"><span>${esc(v.date)}</span><span class="${w[1]}">${w[0]}</span></div>`}).join('')}</div>`:'';
   return `<section class="card"><p class="who">${title}</p>${top}${pend}${vis}</section>`}
 function how(){return `<section class="card how"><h2>How it works</h2><ol>
   <li><b>One punch per visit</b>, when you paid for at least one project. Two classes on the same day count as one visit.</li>
-  <li><b>4 punches = a Golden Ticket</b>: one free project from our regular menu, up to $200.</li>
-  <li><b>Use it on your very next visit</b>, within 2 months. Skip it on your next visit and it's gone, so plan your free project!</li>
-  <li>Free projects and the Golden Ticket project don't earn a punch. Your card starts over after each Golden Ticket.</li></ol>
+  <li><b>4 punches = a Golden Ticket</b>: one complimentary project from our regular menu, up to $200.</li>
+  <li><b>Use it on your very next visit</b>, before it expires (2 months). Skip it on your next visit and it's gone, so plan your Golden Ticket project!</li>
+  <li>The Golden Ticket project doesn't earn a punch. Your card starts over after each Golden Ticket.</li></ol>
   <div class="btns"><a class="btn go" href="https://www.abstractorlando.com/#book">Book your next visit</a><a class="btn gh" href="sms:+16893488239">Text us</a></div></section>`}
 async function load(){
   const q=new URLSearchParams(location.search),app=$('app');
