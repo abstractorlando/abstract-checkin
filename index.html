@@ -291,6 +291,7 @@
   .pjt{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin:4px 4px 0 0;border:1.5px solid}.pjt.shelf{color:var(--purp);border-color:#d9cff5;background:#f6f3fe}.pjt.ship{color:#00788d;border-color:#a8dbe4;background:#eefafc}.pjt.home{color:var(--muted);border-color:var(--line);background:#fff}
   .pjl{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f6f3fe;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14px}.pjl.need{background:#fffaf0;border:2px dashed #f5c26b}
   .pjform .pjg{border-top:1px solid var(--line);padding:10px 0}.pji{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.pji input{flex:1;min-width:160px}
+  .pjpay{display:none!important;width:100%}body.rwon .pjpay{display:flex!important}.pjpay button{flex:1}.pjpay button[data-p="gt"].on{background:#c9a227}
   .seg3{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}.seg3 button{border:0;background:#fff;font:700 13px Poppins;padding:10px 10px;cursor:pointer;color:var(--muted)}.seg3 button.on{background:var(--purp);color:#fff}
   .sto{align-items:flex-start}.stt{margin-bottom:6px}.pcs{display:flex;gap:10px;align-items:center;margin:4px 0;font-size:15px}.pcs .loc{min-width:56px;text-align:center}.pcs.gone{opacity:.45;text-decoration:line-through}
   .pcr{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.pcr input[data-k=project]{flex:1;min-width:150px}
@@ -1491,15 +1492,21 @@ function openProjects(id){
     <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="$('pjf_${id}').innerHTML=''">Cancel</button><button class="btn main" style="flex:2;font-size:16px" onclick="saveProjects('${id}')">Save projects</button></div></div>`;
 }
 function pjAuto(inp){if(!isHome(inp.value))return;const seg=inp.parentNode.querySelector('.seg3');[...seg.children].forEach(b=>b.classList.toggle('on',b.dataset.w==='home'))}
+const PAY={'':'Paid',gt:'🎟 Golden Ticket',comp:'Comp'};   // how this project was paid (from the guest's Toast check)
 function pjItem(d){return `<div class="pji"><input list="ptList" placeholder="Project (e.g. Cub)" value="${esc(d.project||'')}" onchange="pjAuto(this)">
   <div class="seg3">${Object.entries(WHERE).map(([k,v])=>`<button type="button" class="${d.where===k?'on':''}" data-w="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div>
-  <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove">×</button></div>`}
+  <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove">×</button>
+  <div class="seg3 pjpay">${Object.entries(PAY).map(([k,v])=>`<button type="button" class="${(d.pay||'')===k?'on':''}" data-p="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div></div>`}
 async function saveProjects(id){
   const box=$('pjf_'+id),list=[];let bad='';
-  box.querySelectorAll('.pjg').forEach(gEl=>{const items=[];gEl.querySelectorAll('.pji').forEach(it=>{const project=it.querySelector('input').value.trim(),w=(it.querySelector('.seg3 .on')||{}).dataset;
-      if(!project&&!w)return;if(!project)bad='Add the project name';else if(!w)bad=`Pick Storage, Shipping or Took home for ${project}`;items.push({project,where:w&&w.w})});
+  box.querySelectorAll('.pjg').forEach(gEl=>{const items=[];gEl.querySelectorAll('.pji').forEach(it=>{const project=it.querySelector('input').value.trim(),w=(it.querySelector('.seg3:not(.pjpay) .on')||{}).dataset,pay=((it.querySelector('.pjpay .on')||{}).dataset||{}).p||'';
+      if(!project&&!w)return;if(!project)bad='Add the project name';else if(!w)bad=`Pick Storage, Shipping or Took home for ${project}`;items.push({project,where:w&&w.w,pay})});
     list.push({row:+gEl.dataset.row,items})});
   if(bad)return toast(bad,4000);
+  // Golden Ticket picked for someone with no digital ticket: make sure it's real (an old gold metal card is fine)
+  const noTicket=list.filter(l=>l.items.filter(i=>i.pay==='gt').length&&RW[l.row]&&!RW[l.row].none&&!RW[l.row].open&&!RW[l.row].used).map(l=>(cache[l.row]||{}).name||'This guest');
+  if(noTicket.length&&!await askChoice('No Golden Ticket on file',`${noTicket.join(', ')} ${noTicket.length>1?"don't":"doesn't"} have a digital Golden Ticket. Did they hand in a gold metal card?`,[{label:'Yes, they used a gold metal card',value:1,main:1},{label:'Go back',value:0}]))return;
+  if(list.some(l=>l.items.filter(i=>i.pay==='gt').length>1))return toast('A Golden Ticket covers ONE project. Mark only one project as Golden Ticket.',5000);
   try{const upd=await call('setPartyProjects',id,list);upd.forEach(g=>cache[g.row]=g);toast('Projects saved ✓');patchView(swapGuests(upd))}
   catch(e){toast('Could not save: '+(e.message||e),5000)}
 }
@@ -1532,7 +1539,7 @@ function renderParties(list,el,byClass){
       ${storageLine(p)}
       <div id="pjf_${f.partyId}"></div>
       <div id="sf_${f.partyId}"></div>
-      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)} · ${WHERE[d.where]}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
+      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)} · ${WHERE[d.where]}${d.pay&&RWON?' · '+PAY[d.pay]:''}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost small rwb" onclick="rewardsMenu(${g.row})">🎟 Rewards</button><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button><button class="btn ghost small" onclick="goldenTicket(${g.row})" title="Prints the expiration sticker for the gold card">Issue golden ticket</button></div></div>`).join('')}
       ${waitingHtml(p)}
       <div id="ap_${f.partyId}"></div>
@@ -1569,6 +1576,7 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
     const v=await askChoice(`${who} · No rewards`,'This guest never earns punches or Golden Tickets. Only owners see this setting.',[{label:'Turn rewards back on',value:'norewards',main:1},{label:'Close',value:''}]);
     if(v)try{RW[row]=await call('rewardAction',row,v,1);await loadRewards(Object.keys(RW).filter(r=>RW[r]&&RW[r].key===x.key));toast('Rewards on for '+who)}catch(e){toast(e.message||String(e),5000)}
     return}
+  if(x.fromProjects&&(x.used||x.free))return toast(`${who}: ${x.used?'Golden Ticket':'comp'} was set in Edit projects. Change it there.`,5000);
   if(x.used)opts.push({label:'Undo: Golden Ticket not used',value:'redeem'});
   else if(x.open&&x.open.earned===x.date)opts.push({label:'Use it today on a 2nd project (today\'s paid project keeps its punch)',value:'redeem',main:1});
   else if(x.open)opts.push({label:`Use Golden Ticket today (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
