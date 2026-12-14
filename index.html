@@ -1602,7 +1602,7 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
   const v=await askChoice(x.open||x.used?`${who} · Golden Ticket`:`${who} · ${x.punches} of ${x.need} punches`,x.used?'Used today for one project up to $200.':x.open&&x.open.earned===x.date?`Earned today! One project up to $200. They can use it today on a 2nd project, or on their very next visit, by ${rwNice(x.open.expires)}.`:x.open?`One project up to $200, expires ${rwNice(x.open.expires)}. It must be used on this visit: if they skip it today, it's gone.`:`${x.need-x.punches} more visit${x.need-x.punches===1?'':'s'} to earn a Golden Ticket.`,opts);
   if(!v)return;let n=1;
   if(v==='norewards'&&!await askChoice(`No rewards for ${who}?`,'They won\'t earn punches or Golden Tickets on any visit (friends of the studio, family, special deals). You can turn it back on anytime.',[{label:'Yes, no rewards',value:1,main:1},{label:'Go back',value:0}]))return;
-  if(v==='paper'){n=await askChoice('Match their paper card',`Tap the punches already on their paper card. Don't stamp today's visit: the app adds today's punch on its own${x.punches?' (it\'s already counted)':''}. Then throw the paper card away.`,
+  if(v==='paper'){n=await askChoice('Match their paper card',`Tap the punches already on their paper card. Don't count today's visit: the app adds today's punch on its own. Then throw the paper card away.`,
       [1,2,3,4].map(k=>({label:k+(k===1?' punch':' punches')+(k===4?' (earns a Golden Ticket)':''),value:k})).concat([{label:'Full card (5): Golden Ticket',value:5},{label:'Cancel',value:0}]));if(!n)return}
   try{RW[row]=await call('rewardAction',row,v,n);
     // the same person can be on screen in more than one party (back-to-back classes): refresh them all
