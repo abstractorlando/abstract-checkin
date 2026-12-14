@@ -108,6 +108,7 @@
   .nsb{margin-left:auto;flex:none;background:#fff;border:2px dashed #e7b3c9;border-radius:10px;color:#c40056;font:800 11px Poppins;letter-spacing:.04em;padding:0 10px;min-height:40px;cursor:pointer}
   .nsb.on{background:#c40056;border:2px solid #c40056;color:#fff}
   #guests.wkin .nsb{display:none}   /* walk-ins are all here */
+  .gmeta{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--muted)}.gmeta b{font-weight:700}.gmeta .gm1{color:var(--teal)}.gmeta .gmns{color:#c0306a}
   .gsop{list-style:none;margin:2px 0 12px;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;background:#f8f6fd;border:1px solid #e2dcf5;border-radius:12px;font-size:13px;line-height:1.35;color:var(--muted)}
   .gsop li{display:flex;gap:8px;align-items:baseline}.gsop b{flex:none;min-width:86px;color:var(--ink,#1d1b26);font-size:12px;letter-spacing:.3px}
   .card:has(#guests.wkin) .gsop .nsr{display:none}   /* walk-ins are all here */
@@ -2569,7 +2570,7 @@ function renderArrivals(){
     const wine=!/wine/.test(b.addons||'')?'':/gwine/.test(b.addons)?' <span class="tag WINE">🍾 WINE · GIFTORY</span>':/\|paid\|/.test(b.addons)?' <span class="tag WINE">🍾 WINE PAID</span>':/refunded/.test(b.addons)?'':' <span class="tag WINE">🍾 WINE · collect $30</span>';
     const dep=!depText(b)?'':b.source==='Giftory'?`<span class="dep gf">${esc(depText(b))}</span>`:`<span class="dep${b.source==='FareHarbor'?' fh':''}">${/prepaid/.test(b.addons||'')?'':'💵 '}${esc(depText(b))}</span>`;
     const started=dateTime(b.date,b.time)+60*6e4<Date.now();
-    const st=b.partyId?(part(b)?` <span class="tag NC">${b.checked} OF ${b.size} HERE</span>`:' <span class="tag OK">CHECKED IN</span>')+(b.nsGuests?` <span class="tag GN">${b.nsGuests} NO-SHOW</span>`:''):b.status==='Confirmed'?(started?' <span class="tag NC">NOT CHECKED IN</span>':searching?' <span class="tag BK">BOOKED</span>':''):b.status==='Needs card'?(cardLate(b)?' <span class="tag LATE">NO CARD · SPOT RELEASED</span>':' <span class="tag WINE">WAITING FOR CARD</span>'):b.status==='Late cancel'?' <span class="tag LATE">LATE CANCEL</span>':b.status==='No-show'?' <span class="tag LATE">NO-SHOW</span>':b.status==='Cancelled'?' <span class="tag LATE">CANCELLED</span>':'';
+    const st=b.partyId?(part(b)?` <span class="tag NC">${b.checked} OF ${b.size} HERE</span>`:'')+(b.nsGuests?` <span class="tag GN">${b.nsGuests} NO-SHOW</span>`:''):b.status==='Confirmed'?(started?' <span class="tag NC">NOT CHECKED IN</span>':searching?' <span class="tag BK">BOOKED</span>':''):b.status==='Needs card'?(cardLate(b)?' <span class="tag LATE">NO CARD · SPOT RELEASED</span>':' <span class="tag WINE">WAITING FOR CARD</span>'):b.status==='Late cancel'?' <span class="tag LATE">LATE CANCEL</span>':b.status==='No-show'?' <span class="tag LATE">NO-SHOW</span>':b.status==='Cancelled'?' <span class="tag LATE">CANCELLED</span>':'';
     const fee=FEE_PER_GUEST*b.size;
     const feeKind=b.status==='Late cancel'?'late':b.status==='No-show'?'noshow':'';
     const fb=(label,amt,cls)=>`<button class="btn ghost small feebtn${cls||''}" onclick="chargeFee('${b.bookingId}','${feeKind||((b.fee||'').split('|')[4])||'noshow'}',${fee},${amt})">${label}</button>`;
@@ -2580,8 +2581,12 @@ function renderArrivals(){
       :feeKind?`<div class="feerow"><span class="tag LATE">FEE NOT DECIDED</span>${fd}</div>`:'';
     const k=encodeURIComponent(b.key);
     const g=b.guest||{},gt='';
-    const hist=g.visits?` <span class="tag GV" title="Times they've come before this booking">${g.visits} past visit${g.visits>1?'s':''}</span>`:(/cancel/i.test(b.status)?'':` <span class="tag GV" style="background:var(--teal)" title="No visits before this booking">1st visit</span>`);
-    const nsN=(g.noShows||0)-(b.status==='No-show'?1:0);const ns=nsN>0?` <span class="tag GN" title="This guest's history, not this booking">no-showed ${nsN===1?'once':nsN+'×'} before</span>`:'';
+    // guest history as one quiet line under the name (not pills): "6 past visits · no-showed 3× before".
+    // No-show history only matters until they're here, so it drops off once the party is checked in.
+    const nsN=(g.noShows||0)-(b.status==='No-show'?1:0),hl=[];
+    if(g.visits)hl.push(`${g.visits} past visit${g.visits>1?'s':''}`);else if(!/cancel/i.test(b.status))hl.push('<b class="gm1">1st visit</b>');
+    if(nsN>0&&!b.partyId)hl.push(`<b class="gmns">no-showed ${nsN===1?'once':nsN+'×'} before</b>`);
+    const hist=hl.length?`<span class="gmeta">${hl.join(' · ')}</span>`:'',ns='';
     const snote=b.staffNote?`<span class="snote">📝 <b>Team note:</b> ${esc(b.staffNote)}</span>`:'';
     const gnote='';   // colors and notes live in the guest profile, not on the list
         const tools='';
