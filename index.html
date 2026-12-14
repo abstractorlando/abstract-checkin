@@ -107,7 +107,7 @@
   .seg button.on.rg{background:var(--mag);color:#fff}
   .nsb{margin-left:auto;flex:none;background:#fff;border:2px dashed #e7b3c9;border-radius:10px;color:#c40056;font:800 11px Poppins;letter-spacing:.04em;padding:0 10px;min-height:40px;cursor:pointer}
   .nsb.on{background:#c40056;border:2px solid #c40056;color:#fff}
-  #guests.wk .nsb{display:none}   /* walk-ins are all here */
+  #guests.wkin .nsb{display:none}   /* walk-ins are all here */
   .g.isns input:not(.gph){text-decoration:line-through;color:var(--muted)} .g.isns .gp>:not(.nsb){opacity:.35;pointer-events:none} .g.isns .seg{opacity:.5}
   .g.need .seg{outline:3px solid #f5a623;outline-offset:2px;border-radius:12px}
   .x{border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;width:36px;height:44px}
@@ -1109,7 +1109,7 @@ function startWalkIn(force){
     html:`<p>You marked guests FT or RG on <b>${esc($('res').value||'this party')}</b> but haven't checked them in yet.</p><p class="muted" style="font-size:15px">Tap <b>Check in</b> at the bottom first to save who's here and their phone numbers.</p>`}).then(stay=>{if(!stay)startWalkIn(true)});return}
   resetForm();WALKIN=true;const d=today();$('dt').value=d;setArrDay(d);fillTimes($('tm'),d,walkTime(d));markStarted();
   showForm(true);$('pickBar').innerHTML=`<span>Walk-in · they're here now</span><button class="tl" onclick="stopPick()">Not now ✕</button>`;$('pickBar').classList.remove('hide');
-  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('guests').classList.add('wk');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
+  $('saveBtn').textContent='Check in walk-in & print';$('wkFind').classList.remove('hide');$('guests').classList.add('wkin');$('ftWrap').classList.add('ftbox');$('ftHead').style.display='';$('wkQ').value='';$('wkRes').innerHTML='';
   $('formTop').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('wkQ').focus(),300);
 }
 /* walk-in: look up a returning guest and fill in their name, phone and email in one tap */
@@ -1151,7 +1151,7 @@ async function walkBook(reservation,all,force){
   for(let t=0;t<4;t++){const L=await call('getBookings',d.date);const b=(L||[]).find(x=>x.bookingId===r.id);if(b)return b;await new Promise(z=>setTimeout(z,800))}
   throw new Error('The booking was made but didn\'t show up yet. Tap it on the list to check them in.');
 }
-function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');$('guests').classList.remove('wk');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
+function resetForm(){picked=null;if(WALKIN){WALKIN=false;$('saveBtn').textContent='Check in & print labels'}showForm(false);if($('pickBar'))$('pickBar').classList.add('hide');if($('wkFind'))$('wkFind').classList.add('hide');$('guests').classList.remove('wkin');if($('ftWrap')){$('ftWrap').classList.remove('ftbox');$('ftHead').style.display='none'}['res','ph','em'].forEach(k=>$(k).value='');$('guests').innerHTML='';addGuest();$('tm').value=nearestTime()}
 
 /* branded yes/no box (instead of the browser's plain popup). Resolves true for OK, false for Cancel. */
 function askBox(o){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.style.zIndex=30;
