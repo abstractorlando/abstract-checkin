@@ -42,7 +42,8 @@
   .gold .use{margin:12px 0 0;font-size:13.5px;font-weight:700}
   .tc{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#fffaf0;border:1px solid #f0dfae;font-size:13.5px;color:#4a3a12}
   .tc h4{margin:0 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase}
-  .tc p{margin:0 0 8px}.tc p:last-child{margin:0}
+  .tc ul{list-style:none;margin:0;padding:0}.tc li{position:relative;padding:0 0 0 16px;margin:0 0 7px}.tc li:last-child{margin:0}
+  .tc li:before{content:"–";position:absolute;left:0;font-weight:700;color:var(--gold3)}
   .note{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#fff7e6;border:1px solid #f3dfae;font-size:14px;color:#6b5414}
   .vis{margin:16px 0 0;border-top:1px solid var(--line)}
   .vis h3{margin:14px 0 6px;font-size:14px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
@@ -76,13 +77,18 @@ function cardHtml(c,i,many){
   let top;
   if(c.open){
     top=`<div class="gold"><div class="k">ABSTRACT ORLANDO</div><div class="star">★ ★ ★</div><h2>Golden Ticket</h2>
-      <p class="val">Your Golden Ticket entitles you to<b>ONE complimentary art project</b>valued up to $200 at Abstract Orlando!</p>
+      <p class="val"><b>ONE complimentary art project</b>up to a $200 value</p>
       <div class="exp"><small>EXPIRES</small><b>${esc(c.open.expires)}</b></div>
       <p class="use">${c.open.earnedToday?'Use it today on a 2nd project, or on your very next visit.':'Must be used on your very next visit.'}</p></div>
-      <div class="tc"><h4>Terms &amp; Conditions</h4>
-      <p>Valid for one project from our regular menu only, up to a maximum value of $200. Excludes custom orders, commissions, and discontinued or off-menu items.</p>
-      <p>Cannot be split between multiple projects, redeemed for cash, or used as a gift card. An automatic 18% gratuity will be added to the check upon redemption.</p>
-      <p>Must be used on your very next visit and before the expiration date above. Once it expires or is skipped on your next visit, it can no longer be redeemed.</p></div>`;
+      <div class="tc"><h4>Terms &amp; Conditions</h4><ul>
+      <li>Your Golden Ticket entitles you to ONE complimentary art project valued up to $200 at Abstract Orlando.</li>
+      <li>Valid for one project from our regular menu only, up to a maximum value of $200.</li>
+      <li>Excludes custom orders, commissions, and discontinued or off-menu items.</li>
+      <li>Cannot be split between multiple projects.</li>
+      <li>Cannot be redeemed for cash or used as a gift card.</li>
+      <li>An automatic 18% gratuity will be added to the check upon redemption.</li>
+      <li>Must be used on your very next visit.</li>
+      <li>Must be used before the expiration date above. Once it expires or is skipped on your next visit, it can no longer be redeemed.</li></ul></div>`;
   }else{
     const left=c.need-c.punches;
     top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:k===c.need-1?`<div class="stamp gt">🎟</div>`:`<div class="stamp">${k+1}</div>`).join('')}</div>
@@ -90,7 +96,7 @@ function cardHtml(c,i,many){
       <p class="sub">${c.own?(left===1?'1 more visit and you earn your Golden Ticket!':`${left} more visits to earn your Golden Ticket.`):(left===1?`1 more visit and ${esc(c.first)} earns a Golden Ticket!`:`${left} more visits for ${esc(c.first)} to earn a Golden Ticket.`)}</p>`;
   }
   const pend=c.pending?`<div class="note">⏳ Your latest visit gets its punch once our team adds your projects to it, usually by the next day.</div>`:'';
-  const vis=c.visits.length?`<div class="vis"><h3>Visits</h3>${c.visits.map(v=>{const w=WHAT[v.what]||['',''];return `<div class="vr"><span>${esc(v.date)}</span><span class="${w[1]}">${w[0]}</span></div>`}).join('')}</div>`:'';
+  const vis=c.visits.length?`<div class="vis"><h3>Your visits</h3><p class="sub" style="font-size:13px;margin:-2px 0 4px">Each visit and whether it earned a punch.</p>${c.visits.map(v=>{const w=WHAT[v.what]||['',''];return `<div class="vr"><span>${esc(v.date)}</span><span class="${w[1]}">${w[0]}</span></div>`}).join('')}</div>`:'';
   return `<section class="card"><p class="who">${title}</p>${top}${pend}${vis}</section>`}
 function how(){return `<section class="card how"><h2>How it works</h2><ol>
   <li><b>One punch per visit</b>, when you paid for at least one project. Two classes on the same day count as one visit.</li>
