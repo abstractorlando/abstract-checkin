@@ -1575,10 +1575,12 @@ function rwLine(row){const x=RW[row];if(!x||!x.started)return'';
   const dots=Array.from({length:x.need},(_,i)=>`<i class="${i<x.punches?'on':''}"></i>`).join('');
   // a Golden Ticket must be used on the very next visit, so when they have one, that's all staff need to see
   if(x.used)return `<span class="rwp gold">🎟 Golden Ticket used today</span>`;
-  if(x.open&&x.open.earned===x.date)return `<span class="rwp gold">🎟 Golden Ticket earned today! Use it today on a 2nd project, or next visit · expires ${rwNice(x.open.expires)}</span>`;
+  // today's punch only counts for sure once the concierge saves this guest's projects (Paid / Golden Ticket / Comp)
+  const pend=x.pending?`<span class="rwp no">⏳ Today's punch confirms once projects are added</span>`:'';
+  if(x.open&&x.open.earned===x.date)return `<span class="rwp gold">🎟 Golden Ticket earned today! Use it today on a 2nd project, or next visit · expires ${rwNice(x.open.expires)}</span>`+pend;
   if(x.open)return `<span class="rwp gold">🎟 Golden Ticket · use it today · expires ${rwNice(x.open.expires)}</span>`;
   return (x.free?`<span class="rwp no">Free project · no punch</span>`:'')+
-    `<span class="rwp"><span class="rwd">${dots}</span>${x.punches} of ${x.need} punches</span>`}
+    `<span class="rwp"><span class="rwd">${dots}</span>${x.punches} of ${x.need} punches</span>`+pend}
 async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return toast('Loading rewards… try again in a second');
   if(x.none==='event')return toast('Event guests don\'t earn punches.',4000);
   if(x.none)return toast('Add this guest\'s phone number first (Edit). Punches are saved to their number.',5000);
