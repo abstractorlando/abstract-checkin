@@ -125,6 +125,11 @@
   .ph b{font-size:17px}
   .ph span{color:var(--muted);font-size:14px}
   .gi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+  .rwl:empty{display:none}.rwl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .rwp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#f3eef8;color:#382a3e;font-size:13px;font-weight:600}
+  .rwp.gold{background:#fff4d6;color:#7a5a00;border:1px solid #e9c46a}.rwp.no{background:#f6f2ee;color:#7a6f6a;font-weight:500}
+  .rwd{display:inline-flex;gap:3px}.rwd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #9b7fb0;display:block}.rwd i.on{background:#7a4fa0;border-color:#7a4fa0}
+  .rwb{display:none!important;border-color:#e9c46a!important}body.rwon .rwb{display:inline-flex!important}
   .tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;color:#fff;display:inline-block;white-space:nowrap;margin:2px 0}
   .tag.NEW{background:var(--purp)}.tag.NAMESW{background:#efeafd;color:var(--purp);font-size:10px;vertical-align:middle}.tag.WALK{background:#e91e8c;font-size:10px;vertical-align:middle}.tag.WEB{background:var(--purp);font-size:10px;vertical-align:middle}.tag.LATE{background:#c40056;font-size:10px;vertical-align:middle}.tag.WINE{background:#b8860b;font-size:10px;vertical-align:middle}.tag.FH{background:#e8590c;letter-spacing:.04em;font-size:10px;vertical-align:middle}.dep.gf{background:#e6f6f1;color:#0b5e49;border:1.5px solid #0f8a6b}.epx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:#f1eef8;color:#6b6878;font:700 20px/1 Poppins,sans-serif;cursor:pointer}.epx:hover{background:#ffe3ef;color:#c40056}.ctask{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px Poppins,sans-serif;color:var(--ink);cursor:pointer}
   .ctask.ok{background:#f3faf6;border-color:#cfe9db}.ctask.ok .ctx{color:#5b7a69}
@@ -1500,6 +1505,7 @@ async function saveProjects(id){
 }
 function renderParties(list,el,byClass){
   if(!list.length){el.innerHTML='<p class="muted">No check-ins found.</p>';return}
+  setTimeout(()=>loadRewards(list.map(g=>g.row)),0);
   cache={};list.forEach(g=>cache[g.row]=g);
   let ps=groupParties(list),chips='';
   if(byClass){   // Checked in tab: grouped by class, names A to Z, with a class filter
@@ -1526,13 +1532,46 @@ function renderParties(list,el,byClass){
       ${storageLine(p)}
       <div id="pjf_${f.partyId}"></div>
       <div id="sf_${f.partyId}"></div>
-      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)} · ${WHERE[d.where]}</span>`).join(' '):''}</div>
-        <div style="display:flex;gap:6px"><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button><button class="btn ghost small" onclick="goldenTicket(${g.row})" title="Prints the expiration sticker for the gold card">Issue golden ticket</button></div></div>`).join('')}
+      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)} · ${WHERE[d.where]}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost small rwb" onclick="rewardsMenu(${g.row})">🎟 Rewards</button><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button><button class="btn ghost small" onclick="goldenTicket(${g.row})" title="Prints the expiration sticker for the gold card">Issue golden ticket</button></div></div>`).join('')}
       ${waitingHtml(p)}
       <div id="ap_${f.partyId}"></div>
       <button class="btn ghost small" style="margin-top:10px" onclick="addToParty('${f.partyId}')">+ Add guest to this party</button>
     </div>`}).join('');
 }
+/* 🎟 ABSTRACT REWARDS (digital punch card, starts Jan 5, 2027): 1 punch per person per visit, 4 punches = Golden Ticket
+   (one project up to $200 on the next visit, good 2 months). Rules live in Rewards.gs; staff can fix anything here. */
+let RW={},RWON=false;
+async function loadRewards(rows){rows=rows.filter(r=>r);if(!rows.length)return;
+  try{const m=await call('rewardsFor',rows);let on=false;Object.keys(m).forEach(r=>{RW[r]=m[r];if(m[r].started)on=true});
+    RWON=RWON||on;document.body.classList.toggle('rwon',RWON);
+    rows.forEach(r=>{const el=$('rw_'+r);if(el)el.innerHTML=rwLine(r)})}catch(e){}}
+function rwNice(d){const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function rwLine(row){const x=RW[row];if(!x||!x.started)return'';
+  if(x.none==='event')return'';
+  if(x.none)return `<span class="rwp no">🎟 No punch yet · add their phone</span>`;
+  if(x.before)return'';
+  const dots=Array.from({length:x.need},(_,i)=>`<i class="${i<x.punches?'on':''}"></i>`).join('');
+  return (x.used?`<span class="rwp gold">🎟 Golden Ticket used today</span>`:x.open?`<span class="rwp gold">🎟 Golden Ticket ready · expires ${rwNice(x.open.expires)}</span>`:'')+
+    (x.free?`<span class="rwp no">Free project · no punch</span>`:'')+
+    `<span class="rwp"><span class="rwd">${dots}</span>${x.punches} of ${x.need} punches</span>`}
+async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return toast('Loading rewards… try again in a second');
+  if(x.none==='event')return toast('Event guests don\'t earn punches.',4000);
+  if(x.none)return toast('Add this guest\'s phone number first (Edit). Punches are saved to their number.',5000);
+  const who=x.name||g.name||'Guest',opts=[];
+  if(x.used)opts.push({label:'Undo: Golden Ticket not used',value:'redeem'});
+  else if(x.open)opts.push({label:`Use Golden Ticket (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
+  opts.push({label:x.free?'Undo: not a free project':'Free project today (no punch)',value:'free'});
+  opts.push({label:'Add punches from a paper card',value:'paper'});
+  opts.push({label:'+1 punch',value:'add'},{label:'−1 punch',value:'remove'},{label:'Close',value:''});
+  const v=await askChoice(`${who} · ${x.punches} of ${x.need} punches`,x.open?`Golden Ticket ready: one project up to $200, expires ${rwNice(x.open.expires)}.`:`${x.need-x.punches} more visit${x.need-x.punches===1?'':'s'} to earn a Golden Ticket.`,opts);
+  if(!v)return;let n=1;
+  if(v==='paper'){const t=await askText('How many punches are on the paper card?\nType the number of punches (1 to 20). Then keep the paper card.','',{});if(t==null)return;n=parseInt(t,10);if(!(n>0&&n<=20))return toast('Type a number from 1 to 20')}
+  try{RW[row]=await call('rewardAction',row,v,n);
+    // the same person can be on screen in more than one party (back-to-back classes): refresh them all
+    const same=Object.keys(RW).filter(r=>RW[r]&&RW[r].key===RW[row].key);await loadRewards(same.length?same:[row]);
+    const y=RW[row];toast(v==='redeem'?(y.used?'Golden Ticket used ✓':'Golden Ticket put back'):v==='free'?(y.free?'Marked free · no punch':'Punch counts again'):`${y.punches} of ${y.need} punches${y.open?' · Golden Ticket ready':''}`,4000)}
+  catch(e){toast(e.message||String(e),5000)}}
 /* 🎟 Golden Ticket: after 5 punches the guest gets the gold card. This prints its sticker: expires one month from today. */
 function goldenExpiry(from){const d=new Date(from||Date.now());const day=d.getDate();const e=new Date(d.getFullYear(),d.getMonth()+1,1);
   e.setDate(Math.min(day,new Date(e.getFullYear(),e.getMonth()+1,0).getDate()));return e}   // Jan 31 → Feb 28
