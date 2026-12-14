@@ -1551,6 +1551,7 @@ function rwLine(row){const x=RW[row];if(!x||!x.started)return'';
   if(x.none==='event')return'';
   if(x.none)return `<span class="rwp no">🎟 No punch yet · add their phone</span>`;
   if(x.before)return'';
+  if(x.off)return `<span class="rwp no">🎟 No rewards (owner setting)</span>`;
   const dots=Array.from({length:x.need},(_,i)=>`<i class="${i<x.punches?'on':''}"></i>`).join('');
   return (x.used?`<span class="rwp gold">🎟 Golden Ticket used today</span>`:x.open?`<span class="rwp gold">🎟 Golden Ticket ready · expires ${rwNice(x.open.expires)}</span>`:'')+
     (x.free?`<span class="rwp no">Free project · no punch</span>`:'')+
@@ -1559,18 +1560,25 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
   if(x.none==='event')return toast('Event guests don\'t earn punches.',4000);
   if(x.none)return toast('Add this guest\'s phone number first (Edit). Punches are saved to their number.',5000);
   const who=x.name||g.name||'Guest',opts=[];
+  if(x.off){if(!x.owner)return toast(who+' doesn\'t earn punches (owner setting).',4000);
+    const v=await askChoice(`${who} · No rewards`,'This guest never earns punches or Golden Tickets. Only owners see this setting.',[{label:'Turn rewards back on',value:'norewards',main:1},{label:'Close',value:''}]);
+    if(v)try{RW[row]=await call('rewardAction',row,v,1);await loadRewards(Object.keys(RW).filter(r=>RW[r]&&RW[r].key===x.key));toast('Rewards on for '+who)}catch(e){toast(e.message||String(e),5000)}
+    return}
   if(x.used)opts.push({label:'Undo: Golden Ticket not used',value:'redeem'});
   else if(x.open)opts.push({label:`Use Golden Ticket (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
   opts.push({label:x.free?'Undo: not a free project':'Free project today (no punch)',value:'free'});
   opts.push({label:'Add punches from a paper card',value:'paper'});
-  opts.push({label:'+1 punch',value:'add'},{label:'−1 punch',value:'remove'},{label:'Close',value:''});
+  opts.push({label:'+1 punch',value:'add'},{label:'−1 punch',value:'remove'});
+  if(x.owner)opts.push({label:'No rewards for this guest (owners only)',value:'norewards'});
+  opts.push({label:'Close',value:''});
   const v=await askChoice(`${who} · ${x.punches} of ${x.need} punches`,x.open?`Golden Ticket ready: one project up to $200, expires ${rwNice(x.open.expires)}.`:`${x.need-x.punches} more visit${x.need-x.punches===1?'':'s'} to earn a Golden Ticket.`,opts);
   if(!v)return;let n=1;
+  if(v==='norewards'&&!await askChoice(`No rewards for ${who}?`,'They won\'t earn punches or Golden Tickets on any visit (friends of the studio, family, special deals). You can turn it back on anytime.',[{label:'Yes, no rewards',value:1,main:1},{label:'Go back',value:0}]))return;
   if(v==='paper'){const t=await askText('How many punches are on the paper card?\nType the number of punches (1 to 20). Then keep the paper card.','',{});if(t==null)return;n=parseInt(t,10);if(!(n>0&&n<=20))return toast('Type a number from 1 to 20')}
   try{RW[row]=await call('rewardAction',row,v,n);
     // the same person can be on screen in more than one party (back-to-back classes): refresh them all
     const same=Object.keys(RW).filter(r=>RW[r]&&RW[r].key===RW[row].key);await loadRewards(same.length?same:[row]);
-    const y=RW[row];toast(v==='redeem'?(y.used?'Golden Ticket used ✓':'Golden Ticket put back'):v==='free'?(y.free?'Marked free · no punch':'Punch counts again'):`${y.punches} of ${y.need} punches${y.open?' · Golden Ticket ready':''}`,4000)}
+    const y=RW[row];toast(v==='norewards'?`${who}: no rewards`:v==='redeem'?(y.used?'Golden Ticket used ✓':'Golden Ticket put back'):v==='free'?(y.free?'Marked free · no punch':'Punch counts again'):`${y.punches} of ${y.need} punches${y.open?' · Golden Ticket ready':''}`,4000)}
   catch(e){toast(e.message||String(e),5000)}}
 /* 🎟 Golden Ticket: after 5 punches the guest gets the gold card. This prints its sticker: expires one month from today. */
 function goldenExpiry(from){const d=new Date(from||Date.now());const day=d.getDate();const e=new Date(d.getFullYear(),d.getMonth()+1,1);
