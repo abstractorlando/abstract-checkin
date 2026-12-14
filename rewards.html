@@ -17,7 +17,8 @@
   main{max-width:560px;margin:-38px auto 0;padding:0 16px 48px}
   .card{background:#fff;border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 6px 24px rgba(78,58,162,.08)}
   .who{margin:0 0 12px;font-size:19px;font-weight:700}
-  .stamps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 14px}
+  .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:4px 0 14px;align-items:start}
+  .sl{display:flex;flex-direction:column;align-items:center;gap:5px}.sl small{font-size:10.5px;font-weight:700;color:var(--gold3);letter-spacing:.3px;text-align:center;line-height:1.15}
   .stamp{aspect-ratio:1;border-radius:50%;border:2.5px dashed #c9bde3;display:grid;place-items:center;font-size:12px;font-weight:700;color:#b3a7cf;background:#faf8fe}
   .stamp.on{border:0;background:radial-gradient(circle at 35% 30%,#ff5cc0,var(--mag) 55%,#c4007a);color:#fff;box-shadow:0 4px 12px rgba(255,0,157,.25);font-size:22px}
   .stamp.gt{border:2.5px dashed var(--gold2);color:var(--gold3);background:#fffaf0;font-size:20px}
@@ -91,11 +92,11 @@ function cardHtml(c,i,many){
       <li>Must be used before the expiration date above. Once it expires or is skipped on your next visit, it can no longer be redeemed.</li></ul></div>`;
   }else{
     const left=c.need-c.punches;
-    top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:k===c.need-1?`<div class="stamp gt">🎟</div>`:`<div class="stamp">${k+1}</div>`).join('')}</div>
+    top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:`<div class="stamp">${k+1}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%">🎟</div><small>5th visit<br>FREE</small></div></div>
       <p class="count">${c.punches} of ${c.need} punches</p>
       <p class="sub">${c.own?(left===1?'1 more visit and you earn your Golden Ticket!':`${left} more visits to earn your Golden Ticket.`):(left===1?`1 more visit and ${esc(c.first)} earns a Golden Ticket!`:`${left} more visits for ${esc(c.first)} to earn a Golden Ticket.`)}</p>`;
   }
-  const pend=c.pending?`<div class="note">⏳ Your latest visit gets its punch once our team adds your projects to it, usually by the next day.</div>`:'';
+  const pend=c.pending?`<div class="note">⏳ Your latest visit will update by the end of the day.</div>`:'';
   const vis=c.visits.length?`<div class="vis"><h3>Your visits</h3><p class="sub" style="font-size:13px;margin:-2px 0 4px">Each visit and whether it earned a punch.</p>${c.visits.map(v=>{const w=WHAT[v.what]||['',''];return `<div class="vr"><span>${esc(v.date)}</span><span class="${w[1]}">${w[0]}</span></div>`}).join('')}</div>`:'';
   return `<section class="card"><p class="who">${title}</p>${top}${pend}${vis}</section>`}
 function how(){return `<section class="card how"><h2>How it works</h2><ol>
@@ -111,7 +112,7 @@ async function load(){
     if(!r.ok)throw new Error(r.error);
     const d=r.data,many=d.cards.length>1;
     app.innerHTML=(d.started?'':`<div class="soon">🎉 Abstract Rewards starts <b>${esc(d.start)}</b>. Visits from then on earn punches.</div>`)+
-      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your card</p><div class="stamps">${[1,2,3].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="stamp gt">🎟</div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
+      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your card</p><div class="stamps">${[1,2,3,4].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%">🎟</div><small>5th visit<br>FREE</small></div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
       how()+`<p class="foot">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a>.</p>`;
   }catch(e){app.innerHTML=`<section class="card err">${esc(e.message||'Something went wrong. Please try again.')}</section>`+how()}
 }
