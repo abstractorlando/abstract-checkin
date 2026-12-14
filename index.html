@@ -302,6 +302,8 @@
   .slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.slots .chip{margin:0}
   nav button span,.vt button{text-transform:uppercase;letter-spacing:.06em}.ttl{text-transform:uppercase;letter-spacing:.05em}
   @media(max-width:600px){.bseg{flex-wrap:wrap}.bseg button{flex:1 1 30%}nav button span{font-size:10px;letter-spacing:.02em}.vt button{font-size:12px;letter-spacing:.03em;padding:10px 4px;white-space:nowrap}}
+  .vt .sm{display:none}
+  @media(max-width:600px){.vt.mvt{gap:4px}.vt.mvt button{min-width:0;padding:10px 2px;font-size:11px;letter-spacing:.02em}.vt .lg{display:none}.vt .sm{display:inline}}
   .vt{display:flex;gap:6px;margin:0 0 10px}.vt button{flex:1;border:2px solid var(--line);background:#fff;border-radius:999px;font:700 15px Poppins;padding:10px;cursor:pointer;color:var(--muted)}.vt button.on{background:var(--purp);border-color:var(--purp);color:#fff}
   .wk{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px}
   .wd{display:flex;flex-direction:column;gap:6px;min-width:130px}
@@ -454,7 +456,7 @@
   <button class="gear" onclick="openSettings()" aria-label="Settings" title="Settings">⚙︎</button>
   <nav>
     <button id="tabNew" class="on" onclick="show('new')"><i>📋</i><span>Calendar</span></button>
-    <button id="tabToday" onclick="show('today')"><i>🎨</i><span>Visits</span></button>
+    <button id="tabToday" class="hide" onclick="show('today')"><i>🎨</i><span>Visits</span></button>
     <button id="tabFind" onclick="show('find')"><i>⌂</i><span>Pickup</span></button>
     <button id="tabShip" onclick="show('ship')"><i>📦</i><span>Shipping<b id="shipBadge" class="tbadge hide"></b></span></button>
     <button id="tabSched" style="display:none" onclick="show('sched')"><i>▦</i><span>Schedule</span></button>
@@ -470,7 +472,7 @@
   <div id="mailAlert" class="newbar hide" style="background:#b26a00;cursor:default"></div>
   <!-- CHECK IN -->
   <section id="vNew">
-    <div class="vt mvt"><button type="button" class="on" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('visits')">Visits</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')">Upcoming groups (8+)</button></div>
+    <div class="vt mvt"><button type="button" class="on" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('visits')">Visits</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')"><span class="lg">Upcoming groups (8+)</span><span class="sm">Groups 8+</span></button></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <b style="font-size:17px" id="arrTitle">Arriving today</b>
@@ -523,7 +525,7 @@
 
   <!-- TODAY -->
   <section id="vToday" class="hide">
-    <div class="vt mvt hide" id="visSub"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" class="on">Visits</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')">Upcoming groups (8+)</button></div>
+    <div class="vt mvt" id="visSub"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" class="on">Visits</button><button type="button" onclick="goMode('week')">Week</button><button type="button" onclick="goMode('events')"><span class="lg">Upcoming groups (8+)</span><span class="sm">Groups 8+</span></button></div>
     <div class="card" style="display:flex;gap:10px;align-items:end">
       <div style="flex:1"><label class="l" for="dayPick">Date</label><span class="dwrap"><input id="dayPick" type="date" onchange="$('ciQ').value='';syncDates();loadDay()"><span class="dlbl" id="dayPickLbl"></span></span></div>
       <button class="btn ghost small" onclick="loadDay()">Refresh</button>
@@ -547,7 +549,7 @@
     <div id="shipList"><p class="muted">Loading…</p></div>
   </section>
   <section id="vSched" class="hide">
-    <div class="vt mvt"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('visits')">Visits</button><button type="button" id="vtDay" class="hide" onclick="goMode('list')">Capacity</button><button type="button" id="vtWeek" class="on" onclick="goMode('week')">Week</button><button type="button" id="vtEv" onclick="goMode('events')">Upcoming groups (8+)</button></div>
+    <div class="vt mvt"><button type="button" onclick="goMode('list')">Manifest</button><button type="button" onclick="goMode('visits')">Visits</button><button type="button" id="vtDay" class="hide" onclick="goMode('list')">Capacity</button><button type="button" id="vtWeek" class="on" onclick="goMode('week')">Week</button><button type="button" id="vtEv" onclick="goMode('events')"><span class="lg">Upcoming groups (8+)</span><span class="sm">Groups 8+</span></button></div>
     <div class="card" id="schedNav">
       <div class="daynav" style="margin:0">
         <button type="button" class="btn ghost small" onclick="schedShift(-1)" aria-label="Previous day">‹</button>
@@ -780,9 +782,10 @@ async function refreshNow(){const b=$('refBtn');if(b.classList.contains('spin'))
   try{if(v==='new')await loadArrivals(true);else if(v==='today')await loadDay(true);else if(v==='sched')await loadSched();else if(v==='ship')await loadShip(true);else if(v==='conc')await loadConc();else if(v==='bar')await loadBar();else if(v==='find'&&$('q').value.trim())await find();
     toast('Up to date ✓',1500)}catch(e){toast('Could not refresh. Check the Wi-Fi.')}
   finally{b.classList.remove('spin')}}
-function show(v){BUSY.lastTap=null;if($('visSub'))$('visSub').classList.add('hide');document.body.classList.toggle('wide',v==='sched'&&SVIEW==='week');if(v!=='bar')document.body.classList.remove('barwide');
+function show(v){BUSY.lastTap=null;document.body.classList.toggle('wide',v==='sched'&&SVIEW==='week');if(v!=='bar')document.body.classList.remove('barwide');
   ['new','today','find','ship','sched','conc','bar'].forEach(k=>{$('v'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==v);$('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===v)});
   if(v==='sched'){$('tabNew').classList.add('on');loadSched()}
+  if(v==='today'){$('tabNew').classList.add('on');$('tabToday').classList.remove('on')}   // Visits sits under Calendar
   if(v==='today')loadDay(); if(v==='new')loadArrivals(); if(v==='find')$('q').focus();
   if(v==='ship')loadShip();
   if(v==='conc')loadConc();
@@ -1882,7 +1885,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612132035';
+const BUILD='202612132045';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2979,7 +2982,7 @@ let SVIEW='week';
 setInterval(()=>{try{if(SVIEW==='events'&&!$('vSched').classList.contains('hide')&&!document.hidden&&!document.querySelector('.modal'))loadBigGroups(true)}catch(e){}},300000);
 function goMode(m){
   // Visits inside Calendar: same Visits screen, with the Calendar tab lit and the sub-tabs on top
-  if(m==='visits'){show('today');$('tabToday').classList.remove('on');$('tabNew').classList.add('on');$('visSub').classList.remove('hide');window.scrollTo(0,0);return}
+  if(m==='visits'){show('today');window.scrollTo(0,0);return}
   if(m==='list'||m==='day'){const d=$('schedDay').value;show('new');if(d&&d!==$('arrDay').value)setArrDay(d);return}
   if($('arrDay').value)$('schedDay').value=$('arrDay').value;
   SVIEW=m;$('vtDay').classList.toggle('on',m==='day');$('vtWeek').classList.toggle('on',m==='week');$('vtEv').classList.toggle('on',m==='events');$('schedNav').classList.toggle('hide',m==='events');
