@@ -1546,32 +1546,36 @@ async function loadRewards(rows){rows=rows.filter(r=>r);if(!rows.length)return;
   try{const m=await call('rewardsFor',rows);let on=false;Object.keys(m).forEach(r=>{RW[r]=m[r];if(m[r].started)on=true});
     RWON=RWON||on;document.body.classList.toggle('rwon',RWON);
     rows.forEach(r=>{const el=$('rw_'+r);if(el)el.innerHTML=rwLine(r)})}catch(e){}}
-function rwNice(d){const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function rwNice(d){const [y,m,dd]=String(d).split('-');return `${m}/${dd}/${String(y).slice(2)}`}   // 01/23/27
 function rwLine(row){const x=RW[row];if(!x||!x.started)return'';
   if(x.none==='event')return'';
   if(x.none)return `<span class="rwp no">🎟 No punch yet · add their phone</span>`;
   if(x.before)return'';
+  if(x.offParty)return `<span class="rwp no">🎟 No rewards (booked by a no-rewards guest)</span>`;
   if(x.off)return `<span class="rwp no">🎟 No rewards (owner setting)</span>`;
   const dots=Array.from({length:x.need},(_,i)=>`<i class="${i<x.punches?'on':''}"></i>`).join('');
-  return (x.used?`<span class="rwp gold">🎟 Golden Ticket used today</span>`:x.open?`<span class="rwp gold">🎟 Golden Ticket ready · expires ${rwNice(x.open.expires)}</span>`:'')+
-    (x.free?`<span class="rwp no">Free project · no punch</span>`:'')+
+  // a Golden Ticket must be used on the very next visit, so when they have one, that's all staff need to see
+  if(x.used)return `<span class="rwp gold">🎟 Golden Ticket used today</span>`;
+  if(x.open)return `<span class="rwp gold">🎟 Golden Ticket · use it today · expires ${rwNice(x.open.expires)}</span>`;
+  return (x.free?`<span class="rwp no">Free project · no punch</span>`:'')+
     `<span class="rwp"><span class="rwd">${dots}</span>${x.punches} of ${x.need} punches</span>`}
 async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return toast('Loading rewards… try again in a second');
   if(x.none==='event')return toast('Event guests don\'t earn punches.',4000);
   if(x.none)return toast('Add this guest\'s phone number first (Edit). Punches are saved to their number.',5000);
   const who=x.name||g.name||'Guest',opts=[];
+  if(x.offParty)return toast('This party was booked by a guest set to No rewards, so nobody in it earns punches.',5000);
   if(x.off){if(!x.owner)return toast(who+' doesn\'t earn punches (owner setting).',4000);
     const v=await askChoice(`${who} · No rewards`,'This guest never earns punches or Golden Tickets. Only owners see this setting.',[{label:'Turn rewards back on',value:'norewards',main:1},{label:'Close',value:''}]);
     if(v)try{RW[row]=await call('rewardAction',row,v,1);await loadRewards(Object.keys(RW).filter(r=>RW[r]&&RW[r].key===x.key));toast('Rewards on for '+who)}catch(e){toast(e.message||String(e),5000)}
     return}
   if(x.used)opts.push({label:'Undo: Golden Ticket not used',value:'redeem'});
-  else if(x.open)opts.push({label:`Use Golden Ticket (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
+  else if(x.open)opts.push({label:`Use Golden Ticket today (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
   opts.push({label:x.free?'Undo: not a free project':'Free project today (no punch)',value:'free'});
   opts.push({label:'Add punches from a paper card',value:'paper'});
   opts.push({label:'+1 punch',value:'add'},{label:'−1 punch',value:'remove'});
   if(x.owner)opts.push({label:'No rewards for this guest (owners only)',value:'norewards'});
   opts.push({label:'Close',value:''});
-  const v=await askChoice(`${who} · ${x.punches} of ${x.need} punches`,x.open?`Golden Ticket ready: one project up to $200, expires ${rwNice(x.open.expires)}.`:`${x.need-x.punches} more visit${x.need-x.punches===1?'':'s'} to earn a Golden Ticket.`,opts);
+  const v=await askChoice(x.open||x.used?`${who} · Golden Ticket`:`${who} · ${x.punches} of ${x.need} punches`,x.used?'Used today for one project up to $200.':x.open?`One project up to $200, expires ${rwNice(x.open.expires)}. It must be used on this visit: if they skip it today, it's gone.`:`${x.need-x.punches} more visit${x.need-x.punches===1?'':'s'} to earn a Golden Ticket.`,opts);
   if(!v)return;let n=1;
   if(v==='norewards'&&!await askChoice(`No rewards for ${who}?`,'They won\'t earn punches or Golden Tickets on any visit (friends of the studio, family, special deals). You can turn it back on anytime.',[{label:'Yes, no rewards',value:1,main:1},{label:'Go back',value:0}]))return;
   if(v==='paper'){const t=await askText('How many punches are on the paper card?\nType the number of punches (1 to 20). Then keep the paper card.','',{});if(t==null)return;n=parseInt(t,10);if(!(n>0&&n<=20))return toast('Type a number from 1 to 20')}
