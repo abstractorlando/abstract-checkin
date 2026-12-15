@@ -142,7 +142,7 @@
   .rwc.gt{border-color:#d9b44a;background:#fffaf0;font-size:20px}.rwc.gt.on{border:2.5px solid #c9a227;background:linear-gradient(135deg,#f9eab0,#d4a836)}
   .rwb{display:none!important;border-color:#e9c46a!important}body.rwon .rwb{display:inline-flex!important}
   .tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;color:#fff;display:inline-block;white-space:nowrap;margin:2px 0}
-  .tag.NEW{background:var(--purp)}.tag.NAMESW{background:#efeafd;color:var(--purp);font-size:10px;vertical-align:middle}.tag.WALK{background:#e91e8c;font-size:10px;vertical-align:middle}.tag.WEB{background:var(--purp);font-size:10px;vertical-align:middle}.tag.LATE{background:#c40056;font-size:10px;vertical-align:middle}.tag.WINE{background:#b8860b;font-size:10px;vertical-align:middle}.tag.FH{background:#e8590c;letter-spacing:.04em;font-size:10px;vertical-align:middle}.dep.gf{background:#e6f6f1;color:#0b5e49;border:1.5px solid #0f8a6b}.epx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:#f1eef8;color:#6b6878;font:700 20px/1 Poppins,sans-serif;cursor:pointer}.epx:hover{background:#ffe3ef;color:#c40056}.ctask{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px Poppins,sans-serif;color:var(--ink);cursor:pointer}
+  .tag.NEW{background:var(--purp)}.tag.NAMESW{background:#efeafd;color:var(--purp);font-size:10px;vertical-align:middle}.tag.WALK{background:#e91e8c;font-size:10px;vertical-align:middle}.tag.WEB{background:var(--purp);font-size:10px;vertical-align:middle}.tag.LATE{background:#c40056;font-size:10px;vertical-align:middle}.tag.WINE{background:#b8860b;font-size:10px;vertical-align:middle}.tag.GT{background:linear-gradient(135deg,#f3d77a,#c9a227)!important;color:#3b2a00!important;font-size:10px;letter-spacing:.04em;vertical-align:middle}.tag.FH{background:#e8590c;letter-spacing:.04em;font-size:10px;vertical-align:middle}.dep.gf{background:#e6f6f1;color:#0b5e49;border:1.5px solid #0f8a6b}.epx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:#f1eef8;color:#6b6878;font:700 20px/1 Poppins,sans-serif;cursor:pointer}.epx:hover{background:#ffe3ef;color:#c40056}.ctask{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px Poppins,sans-serif;color:var(--ink);cursor:pointer}
   .ctask.ok{background:#f3faf6;border-color:#cfe9db}.ctask.ok .ctx{color:#5b7a69}
   .cbox{flex:0 0 26px;height:26px;border:2px solid #c9c4dc;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.ctask.ok .cbox{background:#1a8f5a;border-color:#1a8f5a}
   .ctx{flex:1;line-height:1.35}.cby{display:block;font-size:12px;color:var(--muted);margin-top:2px}.cday{font-size:11px;font-weight:700;color:#4e3aa2;background:#efeafc;border-radius:999px;padding:1px 8px;white-space:nowrap}
@@ -1179,6 +1179,18 @@ function askBox(o){return new Promise(res=>{const m=document.createElement('div'
     <div class="askb">${o.html}</div><div class="askf"${o.third?' style="flex-wrap:wrap"':''}>${o.third?`<button class="btn ghost" style="flex-basis:100%;color:#c40056;border-color:#c40056" data-a="3">${esc(o.third)}</button>`:''}<button class="btn ghost" data-a="0">${esc(o.no||'Go back')}</button><button class="btn main" data-a="1">${esc(o.yes||'OK')}</button></div></div>`;
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.a==='3'?'third':b.dataset.a==='1')});document.body.appendChild(m);setTimeout(()=>m.querySelector('[data-a="1"]').focus(),30)})}
 let NSNOW=null;   // guests marked no-show right in the check-in box
+/** Right after check-in: anyone just checked in with a Golden Ticket waiting (even if someone else booked the party) gets a gold pop-up. */
+async function gtNotice(saved){const rows=(saved||[]).map(g=>g.row).filter(Boolean);if(!rows.length)return;
+  let m;try{m=await call('rewardsFor',rows)}catch(e){return}
+  const who=rows.map(r=>m[r]).filter(x=>x&&x.started&&x.open&&!x.used&&!x.off&&x.open.earned!==x.date);
+  if(!who.length)return;
+  Object.keys(m).forEach(r=>RW[r]=m[r]);
+  const names=[...new Set(who.map(x=>(x.name||'Guest').split(' ')[0]))];
+  const d=document.createElement('div');d.className='modal';d.style.zIndex=40;
+  d.innerHTML=`<div class="mbox askbox" role="dialog" aria-modal="true" style="text-align:center"><div style="background:linear-gradient(135deg,#f3d77a,#c9a227);color:#3b2a00;border-radius:16px;padding:18px 14px;margin-bottom:14px"><div style="font-size:12px;font-weight:800;letter-spacing:.2em">GOLDEN TICKET</div><div style="font-size:22px;font-weight:800;margin-top:6px">${esc(names.join(', '))} ${names.length>1?'have':'has'} a Golden Ticket today!</div></div>
+    <p style="margin:0 0 14px">One complimentary project from the regular menu, up to $200. 18% gratuity is added. Let ${names.length>1?'them':'them'} know, and mark that project <b>Golden Ticket</b> when you add projects.</p>
+    <button class="btn main" style="width:100%">Got it</button></div>`;
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
 async function saveAndPrint(){NSNOW=null;
   const reservation=$('res').value.trim();
   const rowsEl=[...$('guests').children],all=rowsEl.map(g=>Object.assign({el:g,name:cap(g.querySelector('input').value),type:g.dataset.type,projects:+g.dataset.projects||1},phoneOf(g.querySelector('.gp'))));
@@ -1213,7 +1225,7 @@ async function saveAndPrint(){NSNOW=null;
     resetForm();toast(`Checked in ${saved.length} guest${saved.length>1?'s':''}`);
     if(ns&&ns.length&&saved[0]){let r=null;for(const n of ns){try{r=await call('partyNoShow',saved[0].partyId,cap(n),false)}catch(e){toast('Could not mark '+n+' as a no-show: '+(e.message||e),5000)}}
       if(r&&r.card&&r.bookingId)setTimeout(()=>feeDecision({bookingId:r.bookingId,reservation:r.reservation,date:r.date,time:r.time,size:ns.length,kind:'noshow',removed:true,guestName:ns.map(cap).join(', ')}),400)}
-    loadArrivals();
+    loadArrivals();gtNotice(saved);
     if(quick){if(saved.length)call('markPrinted',saved.map(g=>g.row)).catch(()=>{})}else printLabels(saved);
   }catch(e){toast('Could not save: '+(e.message||e))}
   btn.disabled=false;btn.textContent=WALKIN?'Check in walk-in & print':'Check in & print labels';
@@ -2206,6 +2218,10 @@ async function pollShip(){try{handleShip(await call('shipCount'))}catch(e){}}
 
 /* ---------- Toast bookings: arriving today ---------- */
 let arrivals=[],picked=null;
+// Golden Tickets waiting on today's bookers (by the booking's phone), so staff know before the guest walks in
+let RWT={},RWT_KEY='';
+async function loadRWT(list){const ph=[...new Set((list||[]).filter(b=>b.status==='Confirmed'||b.status==='Needs card').map(b=>String(b.phone||'').replace(/\D/g,'').slice(-10)).filter(p=>p.length===10))];
+  if(!ph.length)return;try{const m=await call('rwTickets',ph)||{};const k=JSON.stringify(m);if(k!==RWT_KEY){RWT_KEY=k;Object.assign(RWT,m);renderArrivals()}}catch(e){}}
 function dayLabel(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'})}
 function dayShort(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short'})+' '+String(m).padStart(2,'0')+'/'+String(dd).padStart(2,'0')+'/'+String(y).slice(2)}
 function syncDates(){['arrDay','dayPick'].forEach(id=>{const l=$(id+'Lbl'),v=$(id).value;if(l)l.innerHTML='<span class="dl">'+dayLabel(v)+'</span><span class="ds">'+dayShort(v)+'</span>'})}
@@ -2490,7 +2506,7 @@ async function loadArrivals(quiet){
   if(!quiet&&!arrivals.length){const c=cget('bk_'+d0);if(c){arrivals=c;renderArrivals()}else $('arrivals').innerHTML='<p class="muted">Loading bookings…</p>'}
   let sum=null;
   try{const [b,ds,sc]=await callBatch([['getBookings',[d0]],['daySummary',[d0]],['getSchedule',[d0]]]);if(ds&&ds.ok)sum=ds.data;if(sc&&sc.ok&&sc.data&&d0===$('dt').value&&!Object.keys(CAPT).length){const had=SCH&&SCH.date===d0;SCH=sc.data;if(!had)renderArrivals()}if(!b.ok)throw new Error(b.error);const fresh=b.data;
-    if(sum)renderDaySum(d0,sum);if(d0!==$('dt').value)return;const same=JSON.stringify(fresh)===JSON.stringify(arrivals);arrivals=fresh;cset('bk_'+d0,fresh);if(!same||!quiet)renderArrivals()}
+    if(sum)renderDaySum(d0,sum);if(d0!==$('dt').value)return;const same=JSON.stringify(fresh)===JSON.stringify(arrivals);arrivals=fresh;cset('bk_'+d0,fresh);if(!same||!quiet)renderArrivals();loadRWT(fresh)}
   catch(e){$('arrivals').innerHTML=`<p class="muted">Could not load bookings: ${esc(e.message||e)} <a href="#" onclick="loadArrivals();return false" style="color:var(--teal)">Try again</a></p>`}
 }
 let DSUM=null;
@@ -2613,7 +2629,7 @@ function renderArrivals(){
       :b.fee?`<div class="feeln">${/^Waived/.test(b.fee)?'Fee waived':'✓ Fee charged: '+esc(b.fee.split(' · ')[0])}</div>`
       :feeKind?`<div class="feerow"><span class="tag LATE">FEE NOT DECIDED</span>${fd}</div>`:'';
     const k=encodeURIComponent(b.key);
-    const g=b.guest||{},gt='';
+    const g=b.guest||{},gtl=RWT[String(b.phone||'').replace(/\D/g,'').slice(-10)],gt=gtl&&!off?` <span class="tag GT">GOLDEN TICKET${gtl.length===1&&gtl[0].own?'':' · '+esc(gtl.map(x=>x.name).join(', '))}</span>`:'';
     // guest history as one quiet line under the name (not pills): "6 past visits · no-showed 3× before".
     // No-show history only matters until they're here, so it drops off once the party is checked in.
     const nsN=(g.noShows||0)-(b.status==='No-show'?1:0),hl=[];
