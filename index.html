@@ -135,7 +135,7 @@
   .rwp.gold{background:#fff4d6;color:#7a5a00;border:1px solid #e9c46a}.rwp.no{background:#f6f2ee;color:#7a6f6a;font-weight:500}
   .rwd{display:inline-flex;gap:3px}.rwd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #9b7fb0;display:block}.rwd i.on{background:#7a4fa0;border-color:#7a4fa0}
   .rwhint{margin:10px 0 16px;padding:10px 12px;border-radius:12px;background:#fff7e6;border:1px solid #f3dfae;font-size:13.5px;line-height:1.45;color:#5c4710;text-align:left}.rwhint span{color:#8a7440;font-size:12.5px}
-  .rwcs{display:flex;gap:10px;justify-content:center}.rwc{width:52px;height:52px;border-radius:50%;border:2.5px dashed #c9bde3;background:#faf8fe;color:#9b8fbf;font:700 15px Poppins;cursor:pointer}
+  .rwcs{display:flex;gap:10px;justify-content:center;align-items:flex-start}.rwcw{display:flex;flex-direction:column;align-items:center;gap:3px}.rwcw small{font-size:10px;font-weight:800;letter-spacing:.5px;color:#c4007a}.rwc{width:52px;height:52px;border-radius:50%;border:2.5px dashed #c9bde3;background:#faf8fe;color:#9b8fbf;font:700 15px Poppins;cursor:pointer}
   .rwc.on{border:0;background:radial-gradient(circle at 35% 30%,#ff5cc0,#ff009d 55%,#c4007a);color:#fff;font-size:20px}
   .rwc.gt{border-color:#d9b44a;background:#fffaf0;font-size:20px}.rwc.gt.on{border:2.5px solid #c9a227;background:linear-gradient(135deg,#f9eab0,#d4a836)}
   .rwb{display:none!important;border-color:#e9c46a!important}body.rwon .rwb{display:inline-flex!important}
@@ -1614,10 +1614,12 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
   catch(e){toast(e.message||String(e),5000)}}
 /* Rewards box: tap the circles to set the punches (match a paper card, fix a mistake), plus the other options as buttons */
 function rwAsk(row,x,title,text,btns){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
-  const P=x.punches,N=x.need,dot=k=>`<button type="button" class="rwc${k<=P?' on':''}" data-k="${k}" aria-label="${k} punch${k>1?'es':''}">${k<=P?'✓':k}</button>`;
+  // today's punch (still pending until projects are saved) is the last filled circle, labeled TODAY
+  const P=x.punches,N=x.need,tday=x.pending&&!x.free&&!x.used&&P>0?P:0,
+    dot=k=>`<span class="rwcw"><button type="button" class="rwc${k<=P?' on':''}" data-k="${k}" aria-label="${k} punch${k>1?'es':''}">${k<=P?'✓':k}</button>${k===tday?'<small>TODAY</small>':''}</span>`;
   m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 8px">${esc(title)}</h2><p class="muted" style="margin:0 0 14px">${esc(text)}</p>
-    <div class="rwcs">${Array.from({length:N},(_,i)=>dot(i+1)).join('')}<button type="button" class="rwc gt${x.open?' on':''}" data-k="gt" aria-label="Golden Ticket">🎟</button></div>
-    <div class="rwhint"><b>Today's punch is added automatically.</b> Don't tap it here. Only tap to add the punches on their paper card, then throw the paper card away.<br><span>Made a mistake? Tap a filled circle to take it back.</span></div>`+
+    <div class="rwcs">${Array.from({length:N},(_,i)=>dot(i+1)).join('')}<span class="rwcw"><button type="button" class="rwc gt${x.open?' on':''}" data-k="gt" aria-label="Golden Ticket">🎟</button></span></div>
+    <div class="rwhint"><b>Today's punch is added for you${tday?' (TODAY)':''}.</b> Don't add it again.<br>Paper card? Tap the circles after today's to match it, then throw the paper card away.<br><span>Mistake? Tap a filled circle to take it back.</span></div>`+
     btns.map((b,i)=>`<button type="button" class="btn ${b.main?'main':'ghost'}" style="width:100%;margin-top:${i?8:0}px" data-i="${i}">${esc(b.label)}</button>`).join('')+`</div>`;
   m.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{m.remove();res(btns[+b.dataset.i].value)});
   m.querySelectorAll('.rwc').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
