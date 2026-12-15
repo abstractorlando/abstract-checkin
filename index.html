@@ -1937,9 +1937,10 @@ let dayData=[];
 let ciT;function debCi(){clearTimeout(ciT);ciT=setTimeout(ciSearch,300)}
 async function ciSearch(){const q=$('ciQ').value.trim();if(q.length<2){loadDay();return}
   $('dayList').innerHTML='<p class="muted">Searching…</p>';
-  try{const list=await call('search',q);if($('ciQ').value.trim()!==q)return;
+  try{let list;try{list=await call('search',q)}catch(e){if($('ciQ').value.trim()!==q)return;await new Promise(r=>setTimeout(r,1500));list=await call('search',q)}   // one quiet retry
+    if($('ciQ').value.trim()!==q)return;
     renderParties(list,$('dayList'),false);$('dayList').insertAdjacentHTML('afterbegin',`<p class="muted" style="margin:0 0 8px">${new Set(list.map(g=>g.partyId)).size} part${new Set(list.map(g=>g.partyId)).size===1?'y':'ies'} found · newest first</p>`)}
-  catch(e){$('dayList').innerHTML='<p class="muted">Could not search.</p>'}}
+  catch(e){if($('ciQ').value.trim()!==q)return;$('dayList').innerHTML=`<p class="muted">Could not search: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="ciSearch()">Try again</button>`}}
 async function loadDay(quiet){
   if($('ciQ')&&$('ciQ').value.trim().length>=2){if(!quiet)ciSearch();return}
   const d0=$('dayPick').value;
@@ -1962,7 +1963,8 @@ setInterval(()=>{if(!$('vToday').classList.contains('hide')&&!document.hidden)lo
 
 let fh;function debFind(){clearTimeout(fh);fh=setTimeout(find,300)}
 async function find(){const q=$('q').value.trim();if(q.length<2){$('findList').innerHTML='';return}
-  try{const list=await call('search',q);if($('q').value.trim()!==q)return;renderPickup(list)}catch(e){$('findList').innerHTML='<p class="muted">Could not search.</p>'}}
+  try{let list;try{list=await call('search',q)}catch(e){if($('q').value.trim()!==q)return;await new Promise(r=>setTimeout(r,1500));list=await call('search',q)}
+    if($('q').value.trim()!==q)return;renderPickup(list)}catch(e){if($('q').value.trim()!==q)return;$('findList').innerHTML=`<p class="muted">Could not search: ${esc(e.message||e)}</p>`}}
 /* Pickup tab: only what matters at the counter. Pieces waiting first, then not stored yet, then already picked up. */
 /* Pickup: what happened to the pieces that aren't on the shelf, so the concierge never has to guess */
 function otherPieces(p){
