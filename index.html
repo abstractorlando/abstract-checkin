@@ -134,6 +134,7 @@
   .rwp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#f3eef8;color:#382a3e;font-size:13px;font-weight:600}
   .rwp.gold{background:#fff4d6;color:#7a5a00;border:1px solid #e9c46a}.rwp.no{background:#f6f2ee;color:#7a6f6a;font-weight:500}
   .rwd{display:inline-flex;gap:3px}.rwd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #9b7fb0;display:block}.rwd i.on{background:#7a4fa0;border-color:#7a4fa0}
+  .rwhint{margin:10px 0 16px;padding:10px 12px;border-radius:12px;background:#fff7e6;border:1px solid #f3dfae;font-size:13.5px;line-height:1.45;color:#5c4710;text-align:left}.rwhint span{color:#8a7440;font-size:12.5px}
   .rwcs{display:flex;gap:10px;justify-content:center}.rwc{width:52px;height:52px;border-radius:50%;border:2.5px dashed #c9bde3;background:#faf8fe;color:#9b8fbf;font:700 15px Poppins;cursor:pointer}
   .rwc.on{border:0;background:radial-gradient(circle at 35% 30%,#ff5cc0,#ff009d 55%,#c4007a);color:#fff;font-size:20px}
   .rwc.gt{border-color:#d9b44a;background:#fffaf0;font-size:20px}.rwc.gt.on{border:2.5px solid #c9a227;background:linear-gradient(135deg,#f9eab0,#d4a836)}
@@ -1616,7 +1617,7 @@ function rwAsk(row,x,title,text,btns){return new Promise(res=>{const m=document.
   const P=x.punches,N=x.need,dot=k=>`<button type="button" class="rwc${k<=P?' on':''}" data-k="${k}" aria-label="${k} punch${k>1?'es':''}">${k<=P?'✓':k}</button>`;
   m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 8px">${esc(title)}</h2><p class="muted" style="margin:0 0 14px">${esc(text)}</p>
     <div class="rwcs">${Array.from({length:N},(_,i)=>dot(i+1)).join('')}<button type="button" class="rwc gt${x.open?' on':''}" data-k="gt" aria-label="Golden Ticket">🎟</button></div>
-    <p class="muted" style="margin:6px 0 16px;font-size:13px">Tap the circles to match their paper card or fix a punch (tap a filled one to take it back). Today's visit is already counted, so don't add it. Then throw the paper card away.</p>`+
+    <div class="rwhint"><b>Today's punch is added automatically.</b> Don't tap it here. Only tap to add the punches on their paper card, then throw the paper card away.<br><span>Made a mistake? Tap a filled circle to take it back.</span></div>`+
     btns.map((b,i)=>`<button type="button" class="btn ${b.main?'main':'ghost'}" style="width:100%;margin-top:${i?8:0}px" data-i="${i}">${esc(b.label)}</button>`).join('')+`</div>`;
   m.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{m.remove();res(btns[+b.dataset.i].value)});
   m.querySelectorAll('.rwc').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
