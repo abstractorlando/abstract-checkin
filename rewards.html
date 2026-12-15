@@ -21,7 +21,8 @@
   .sl{display:flex;flex-direction:column;align-items:center;gap:5px}.sl small{font-size:10.5px;font-weight:700;color:var(--gold3);letter-spacing:.3px;text-align:center;line-height:1.15}
   .stamp{aspect-ratio:1;border-radius:50%;border:2.5px dashed #c9bde3;display:grid;place-items:center;font-size:12px;font-weight:700;color:#b3a7cf;background:#faf8fe}
   .stamp.on{border:0;background:radial-gradient(circle at 35% 30%,#ff5cc0,var(--mag) 55%,#c4007a);color:#fff;box-shadow:0 4px 12px rgba(255,0,157,.25);font-size:22px}
-  .stamp.gt{border:2.5px dashed var(--gold2);color:var(--gold3);background:#fffaf0;font-size:20px}
+  .stamp.gt{border:0;background:linear-gradient(135deg,#f9eab0 0%,#ecc95f 30%,#d4a836 55%,#f3d97f 78%,#b9861f 100%);box-shadow:0 4px 12px rgba(168,125,20,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+  .gtw{font-weight:800;font-size:8.5px;letter-spacing:.6px;line-height:1.15;color:#3b2a00;text-align:center}
   .count{margin:0 0 4px;font-size:17px;font-weight:700}
   .sub{margin:0;color:var(--muted);font-size:14.5px}
   .gold{position:relative;overflow:hidden;border-radius:22px;padding:26px 22px 24px;text-align:center;color:#3b2a00;
@@ -51,7 +52,15 @@
   .vr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
   .vr span:last-child{font-weight:600;text-align:right}
   .ok{color:#1f8a5b}.fr{color:var(--muted)}.gd{color:var(--gold3)}.pd{color:#b07a00}
-  .how h2{margin:0 0 10px;font-size:18px}
+  .how h2{margin:0 0 12px;font-size:19px}
+  .flow{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:0 0 16px;padding:12px;border-radius:14px;background:var(--soft)}
+  .fd{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;background:radial-gradient(circle at 35% 30%,#ff5cc0,var(--mag) 55%,#c4007a)}
+  .fa{color:#b3a7cf;font-weight:700}
+  .fg{padding:6px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.8px;color:#3b2a00;background:linear-gradient(135deg,#f9eab0,#ecc95f 35%,#d4a836 60%,#f3d97f)}
+  .step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}.step:first-of-type{border-top:0}
+  .sn{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:var(--purp)}
+  .sn.sng{color:#3b2a00;background:linear-gradient(135deg,#f9eab0,#d4a836)}
+  .step b{display:block;font-size:15.5px;margin:2px 0 2px}.step p{margin:0;font-size:14px;color:var(--muted)}
   .how ol{margin:0;padding-left:20px}.how li{margin:0 0 10px;font-size:15px}.how li::marker{color:var(--mag);font-weight:700}
   .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
   .btn{flex:1 1 200px;text-align:center;border-radius:999px;padding:14px 18px;font-weight:700;font-size:15.5px;text-decoration:none}
@@ -92,18 +101,19 @@ function cardHtml(c,i,many){
       <li>Must be used before the expiration date above. Once it expires or is skipped on your next visit, it can no longer be redeemed.</li></ul></div>`;
   }else{
     const left=c.need-c.punches;
-    top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:`<div class="stamp">${k+1}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%">🎟</div><small>5th visit<br>FREE</small></div></div>
+    top=`<div class="stamps">${Array.from({length:c.need},(_,k)=>k<c.punches?`<div class="stamp on">✓</div>`:`<div class="stamp">${k+1}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%"><span class="gtw">GOLDEN<br>TICKET</span></div><small>5th visit</small></div></div>
       <p class="count">${c.punches} of ${c.need} punches</p>
       <p class="sub">${c.own?(left===1?'1 more visit and you earn your Golden Ticket!':`${left} more visits to earn your Golden Ticket.`):(left===1?`1 more visit and ${esc(c.first)} earns a Golden Ticket!`:`${left} more visits for ${esc(c.first)} to earn a Golden Ticket.`)}</p>`;
   }
   const pend=c.pending?`<div class="note">⏳ Your latest visit will update by the end of the day.</div>`:'';
   const vis=c.visits.length?`<div class="vis"><h3>Your visits</h3><p class="sub" style="font-size:13px;margin:-2px 0 4px">Each visit and whether it earned a punch.</p>${c.visits.map(v=>{const w=WHAT[v.what]||['',''];return `<div class="vr"><span>${esc(v.date)}</span><span class="${w[1]}">${w[0]}</span></div>`}).join('')}</div>`:'';
   return `<section class="card"><p class="who">${title}</p>${top}${pend}${vis}</section>`}
-function how(){return `<section class="card how"><h2>How it works</h2><ol>
-  <li><b>One punch per visit</b>, when you paid for at least one project. Two classes on the same day count as one visit.</li>
-  <li><b>4 punches = a Golden Ticket</b>: one complimentary project from our regular menu, up to $200.</li>
-  <li><b>Use it on your very next visit</b>, before it expires (2 months). Skip it on your next visit and it's gone, so plan your Golden Ticket project!</li>
-  <li>The Golden Ticket project doesn't earn a punch. Your card starts over after each Golden Ticket.</li></ol>
+function how(){return `<section class="card how"><h2>How it works</h2>
+  <div class="flow">${[1,2,3,4].map(()=>'<span class="fd">✓</span>').join('<span class="fa">›</span>')}<span class="fa">›</span><span class="fg">GOLDEN TICKET</span></div>
+  <div class="step"><span class="sn">1</span><div><b>Visit and create</b><p>Each visit earns 1 punch when you pay for at least one project. Painting 2 or 3 projects, or taking 2 classes the same day? Still one punch: punches count visits, not projects.</p></div></div>
+  <div class="step"><span class="sn">2</span><div><b>4 punches earns your Golden Ticket</b><p>Your 4th visit unlocks it: one complimentary project from our regular menu, up to $200.</p></div></div>
+  <div class="step"><span class="sn sng">3</span><div><b>Use it on your very next visit</b><p>Your 5th visit is on us. It must be used on that visit and within 2 months, or it's gone.</p></div></div>
+  <div class="step"><span class="sn">4</span><div><b>Start a new card</b><p>Your card starts over after your Golden Ticket visit. That visit's complimentary project doesn't earn a punch.</p></div></div>
   <div class="btns"><a class="btn go" href="https://www.abstractorlando.com/#book">Book your next visit</a><a class="btn gh" href="sms:+16893488239">Text us</a></div></section>`}
 async function load(){
   const q=new URLSearchParams(location.search),app=$('app');
@@ -112,7 +122,7 @@ async function load(){
     if(!r.ok)throw new Error(r.error);
     const d=r.data,many=d.cards.length>1;
     app.innerHTML=(d.started?'':`<div class="soon">🎉 Abstract Rewards starts <b>${esc(d.start)}</b>. Visits from then on earn punches.</div>`)+
-      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your card</p><div class="stamps">${[1,2,3,4].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%">🎟</div><small>5th visit<br>FREE</small></div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
+      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your card</p><div class="stamps">${[1,2,3,4].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%"><span class="gtw">GOLDEN<br>TICKET</span></div><small>5th visit</small></div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
       how()+`<p class="foot">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a>.</p>`;
   }catch(e){app.innerHTML=`<section class="card err">${esc(e.message||'Something went wrong. Please try again.')}</section>`+how()}
 }
