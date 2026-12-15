@@ -1597,7 +1597,7 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
     if(v)try{RW[row]=await call('rewardAction',row,v,1);await loadRewards(Object.keys(RW).filter(r=>RW[r]&&RW[r].key===x.key));toast('Rewards on for '+who)}catch(e){toast(e.message||String(e),5000)}
     return}
   if(x.fromProjects&&(x.used||x.free))return toast(`${who}: ${x.used?'Golden Ticket':'comp'} was set in Edit projects. Change it there.`,5000);
-  if(x.cardUrl)opts.push({label:'Open their rewards card (what the guest sees)',value:'card'});
+  if(x.cardUrl)opts.push({label:'Open their loyalty card (what the guest sees)',value:'card'});
   if(x.owner)opts.push({label:'No rewards for this guest (owners only)',value:'norewards'});
   opts.push({label:'Close',value:''});
   let v=await rwAsk(row,x,x.open||x.used?`${who} · Golden Ticket`:who,x.used?'Used today for one project up to $200.':x.open&&x.open.earned===x.date?`Earned today! One project up to $200. They can use it today on a 2nd project (mark it Golden Ticket in Edit projects), or on their very next visit, by ${rwNice(x.open.expires)}.`:x.open?`One project up to $200, expires ${rwNice(x.open.expires)}. It must be used on this visit: if they skip it today, it's gone. When you add projects, mark that project as Golden Ticket.`:'',opts);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Your Rewards Card | Abstract Orlando</title>
+<title>Your Loyalty Card | Abstract Orlando</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
   :root{--mag:#ff009d;--purp:#4e3aa2;--ink:#1d1b26;--muted:#6b6878;--line:#e6e3ee;--soft:#f6f4fb;--gold1:#f7e7a6;--gold2:#d9b44a;--gold3:#a87d14}
@@ -73,16 +73,16 @@
 <body>
 <header class="top">
   <div class="brand">ABSTRACT ORLANDO</div>
-  <h1>Your Rewards Card</h1>
+  <h1>Your Loyalty Card</h1>
 </header>
-<main id="app"><section class="card err">Loading your card…</section></main>
+<main id="app"><section class="card err">Loading your loyalty card…</section></main>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbwvba_1OZKz5alSsEVV8pXWKUQJN5wmur6ACjaUD1grRUbJoFN0zJJ5verK4omhuygcKw/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WHAT={punch:['Punched','ok'],'gt+punch':['Golden Ticket used + punched','gd'],gt:['Golden Ticket used','gd'],free:['Complimentary · no punch','fr'],pending:['Pending','pd']};
 function cardHtml(c,i,many){
-  const title=c.own?(many?'Your card':'Your card'):`${esc(c.first)}'s card`;
+  const title=c.own?'Your loyalty card':`${esc(c.first)}'s loyalty card`;
   let top;
   if(c.open){
     top=`<div class="gold"><div class="k">ABSTRACT ORLANDO</div><div class="star">★ ★ ★</div><h2>Golden Ticket</h2>
@@ -113,7 +113,7 @@ function how(){return `<section class="card how"><h2>How it works</h2>
   <div class="step"><span class="sn">1</span><div><b>Visit and create</b><p>Each visit earns 1 punch when you pay for at least one project. Painting 2 or 3 projects, or taking 2 classes the same day? Still one punch: punches count visits, not projects.</p></div></div>
   <div class="step"><span class="sn">2</span><div><b>4 punches earns your Golden Ticket</b><p>Your 4th visit unlocks it: one complimentary project from our regular menu, up to $200.</p></div></div>
   <div class="step"><span class="sn sng">3</span><div><b>Use it on your very next visit</b><p>Your 5th visit is on us. It must be used on that visit and within 2 months, or it's gone.</p></div></div>
-  <div class="step"><span class="sn">4</span><div><b>Start a new card</b><p>Your card starts over after your Golden Ticket visit. That visit's complimentary project doesn't earn a punch.</p></div></div>
+  <div class="step"><span class="sn">4</span><div><b>Start a new loyalty card</b><p>Your loyalty card starts over after your Golden Ticket visit. That visit's complimentary project doesn't earn a punch.</p></div></div>
   <div class="btns"><a class="btn go" href="https://www.abstractorlando.com/#book">Book your next visit</a><a class="btn gh" href="sms:+16893488239">Text us</a></div></section>`}
 async function load(){
   const q=new URLSearchParams(location.search),app=$('app');
@@ -122,7 +122,7 @@ async function load(){
     if(!r.ok)throw new Error(r.error);
     const d=r.data,many=d.cards.length>1;
     app.innerHTML=(d.started?'':`<div class="soon">🎉 Abstract Rewards starts <b>${esc(d.start)}</b>. Visits from then on earn punches.</div>`)+
-      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your card</p><div class="stamps">${[1,2,3,4].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%"><span class="gtw">GOLDEN<br>TICKET</span></div><small>5th visit</small></div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
+      (d.cards.length?d.cards.map((c,i)=>cardHtml(c,i,many)).join(''):`<section class="card"><p class="who">Your loyalty card</p><div class="stamps">${[1,2,3,4].map(k=>`<div class="stamp">${k}</div>`).join('')}<div class="sl"><div class="stamp gt" style="width:100%"><span class="gtw">GOLDEN<br>TICKET</span></div><small>5th visit</small></div></div><p class="sub">No punches yet. Your first visit earns your first punch!</p></section>`)+
       how()+`<p class="foot">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a>.</p>`;
   }catch(e){app.innerHTML=`<section class="card err">${esc(e.message||'Something went wrong. Please try again.')}</section>`+how()}
 }
