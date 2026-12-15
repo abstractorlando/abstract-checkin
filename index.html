@@ -1507,10 +1507,11 @@ const needsProjects=p=>p.some(g=>!(g.details||[]).length);
 function projectsLine(p){const id=p[0].partyId,all=p.flatMap(g=>(g.details||[]).map(d=>Object.assign({who:g.name},d)));
   if(needsProjects(p))return `<div class="pjl need"><span>📝 <b>Projects not added yet</b>${all.length?` (${p.filter(g=>!(g.details||[]).length).length} guest${p.filter(g=>!(g.details||[]).length).length>1?'s':''} missing)`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Add projects</button></div>`;
   const c=w=>all.filter(d=>d.where===w);const by=(p.find(g=>g.detailsBy)||{}).detailsBy||'',[who,at]=by.split('|');
-  return `<div class="pjl"><span><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(d=>!d.pay),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price)</small>':''}`:''})()}
+  return `<div class="pjl"><span><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(d=>!d.pay),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t&&OWN()?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price)</small>':''}`:''})()}
     ${who?`<br><small class="muted">Projects added by ${esc(who)}${at?' · '+exactTime(at):''}</small>`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Edit projects</button></div>`}
 let PROJECTS=null;
 const PT_ALL=()=>PROJECTS?PROJECTS.map(p=>p.name):Object.values(PIECE_TYPES).flat();
+const OWN=()=>!!(ME&&ME.owner);   // prices are for owners only (data for reports), so the team's screens stay simple
 const pjPrice=n=>{const p=PROJECTS&&PROJECTS.find(x=>x.name.toLowerCase()===String(n).trim().toLowerCase());return p&&p.price!==''&&p.price!=null?+p.price:null};
 const dPrice=d=>d.price!==''&&d.price!=null?+d.price:pjPrice(d.project);   // the price saved with the project, else today's list price
 const isHome=n=>!!(PROJECTS&&PROJECTS.find(p=>p.name.toLowerCase()===String(n).trim().toLowerCase()&&p.home));
@@ -1522,13 +1523,13 @@ function openProjects(id){
     ${p.map(g=>{const items=(g.details||[]).length?g.details:Array.from({length:g.projects||1},()=>({project:'',where:''}));
       return `<div class="pjg" data-row="${g.row}"><div class="pjn"><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b></div><div class="pjitems">${items.map(pjItem).join('')}</div>
         <button type="button" class="tl" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend',pjItem({project:'',where:''}))">+ another project</button></div>`}).join('')}
-    <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
+    <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${OWN()&&pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
     <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="$('pjf_${id}').innerHTML=''">Cancel</button><button class="btn main" style="flex:2;font-size:16px" onclick="saveProjects('${id}')">Save projects</button></div></div>`;
 }
 function pjAuto(inp){if(!isHome(inp.value))return;const seg=inp.parentNode.querySelector('.seg3');[...seg.children].forEach(b=>b.classList.toggle('on',b.dataset.w==='home'))}
 const PAY={'':'Paid',gt:'Golden Ticket',comp:'Comp'};   // how this project was paid (from the guest's Toast check)
-function pjPr(inp){const v=pjPrice(inp.value);inp.nextElementSibling.textContent=v!=null?'$'+v:''}
-function pjItem(d){return `<div class="pji"><input list="ptList" placeholder="Project (e.g. Cub)" value="${esc(d.project||'')}" onchange="pjAuto(this);pjPr(this)" oninput="pjPr(this)"><span class="pjpr">${pjPrice(d.project)!=null?'$'+pjPrice(d.project):''}</span>
+function pjPr(inp){const v=OWN()?pjPrice(inp.value):null;inp.nextElementSibling.textContent=v!=null?'$'+v:''}
+function pjItem(d){return `<div class="pji"><input list="ptList" placeholder="Project (e.g. Cub)" value="${esc(d.project||'')}" onchange="pjAuto(this);pjPr(this)" oninput="pjPr(this)"><span class="pjpr">${OWN()&&pjPrice(d.project)!=null?'$'+pjPrice(d.project):''}</span>
   <div class="seg3">${Object.entries(WHERE).map(([k,v])=>`<button type="button" class="${d.where===k?'on':''}" data-w="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div>
   <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove">×</button>
   <div class="seg3 pjpay">${Object.entries(PAY).map(([k,v])=>`<button type="button" class="${(d.pay||'')===k?'on':''}" data-p="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div></div>`}
@@ -1574,7 +1575,7 @@ function renderParties(list,el,byClass){
       ${storageLine(p)}
       <div id="pjf_${f.partyId}"></div>
       <div id="sf_${f.partyId}"></div>
-      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)}${dPrice(d)!=null&&!d.pay?' · $'+dPrice(d):''} · ${WHERE[d.where]}${d.pay&&RWON?' · '+PAY[d.pay]:''}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
+      ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)}${OWN()&&dPrice(d)!=null&&!d.pay?' · $'+dPrice(d):''} · ${WHERE[d.where]}${d.pay&&RWON?' · '+PAY[d.pay]:''}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost small rwb" onclick="rewardsMenu(${g.row})">Rewards</button><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button></div></div>`).join('')}
       ${waitingHtml(p)}
       <div id="ap_${f.partyId}"></div>
@@ -1729,7 +1730,7 @@ function openStore(id){
     ${noInfo?'<p class="muted" style="margin:4px 0 0;font-size:14px">Projects haven\'t been added for this party yet, so add the pieces here.</p>':'<p class="muted" style="margin:4px 0 0;font-size:14px">These are the pieces marked Storage at check-in. Add the shelf for each one.</p>'}
     <div class="pcl" id="pcl_${id}">${rows.map(pieceRow).join('')}</div>
     <button type="button" class="tl" onclick="$('pcl_${id}').insertAdjacentHTML('beforeend',pieceRow({project:'',shelf:'',who:''}))">+ add a piece</button>
-    <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
+    <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${OWN()&&pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
     <label class="chk"><input type="checkbox" id="nt_${id}" ${first?'checked':''}> ${closedToday()?'Tell the guest it\'s ready <b>Tuesday at 7 PM</b> (we\'re closed today)':'Send the "ready for pickup" text (or email) now'}</label>
     <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="$('sf_${id}').innerHTML=''">Cancel</button><button class="btn main" style="flex:2;font-size:16px" onclick="saveStore('${id}')">Save</button></div></div>`;
   const f=box.querySelector('.pcr input[data-k=shelf]');if(f)f.focus();
