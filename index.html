@@ -1560,13 +1560,13 @@ function renderParties(list,el,byClass){
       <div id="pjf_${f.partyId}"></div>
       <div id="sf_${f.partyId}"></div>
       ${p.map(g=>`<div class="gi"><div><span class="tag ${g.type}">${g.type}</span> <b>${esc(g.name)}</b>${g.guestPhone?` <a class="muted" href="tel:${esc(g.guestPhone)}" style="color:var(--teal);text-decoration:none">${esc(g.guestPhone)}</a>`:''}${g.phoneTag&&g.phoneTag!=='EVENT'?`<span class="ptag">${esc(g.phoneTag)}</span>`:''}${(g.details||[]).length?'<br>'+g.details.map(d=>`<span class="pjt ${d.where}">${esc(d.project)} · ${WHERE[d.where]}${d.pay&&RWON?' · '+PAY[d.pay]:''}</span>`).join(' '):''}<div class="rwl" id="rw_${g.row}">${rwLine(g.row)}</div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost small rwb" onclick="rewardsMenu(${g.row})">Rewards</button><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button><button class="btn ghost small" onclick="goldenTicket(${g.row})" title="Prints the expiration sticker for the gold card">Issue golden ticket</button></div></div>`).join('')}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost small rwb" onclick="rewardsMenu(${g.row})">Rewards</button><button class="btn ghost small" onclick="editGuest(${g.row})">Edit</button><button class="btn ghost small" onclick="reprint([${g.row}])">Print 1 sticker</button></div></div>`).join('')}
       ${waitingHtml(p)}
       <div id="ap_${f.partyId}"></div>
       <button class="btn ghost small" style="margin-top:10px" onclick="addToParty('${f.partyId}')">+ Add guest to this party</button>
     </div>`}).join('');
 }
-/* ABSTRACT REWARDS (digital punch card, starts Jan 5, 2027): 1 punch per person per visit, 4 punches = Golden Ticket
+/* ABSTRACT REWARDS (digital punch card, started Dec 16, 2026): 1 punch per person per visit, 4 punches = Golden Ticket
    (one project up to $200 on the next visit, good 2 months). Rules live in Rewards.gs; staff can fix anything here. */
 let RW={},RWON=false;
 async function loadRewards(rows){rows=rows.filter(r=>r);if(!rows.length)return;
