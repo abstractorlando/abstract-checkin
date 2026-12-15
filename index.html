@@ -721,12 +721,14 @@ function call0(fn,...args){
     const sent=PIN;if(!sent)return rej(new Error('Sign in first'));
     // text/plain body = no CORS preflight; no cookies = no Google sign-in problems
     fetch(API_URL,{method:'POST',body:JSON.stringify({pin:sent,fn,args}),redirect:'follow',credentials:'omit'})
-      .then(r=>r.json()).then(j=>{
+      .then(r=>r.text().then(t=>{try{return JSON.parse(t)}catch(x){   // Google sent an error page instead of data: show its message
+        const m=(t.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()).slice(0,160);
+        throw Object.assign(new Error('Server error '+r.status+(m?': '+m:'')),{srv:1})}})).then(j=>{
         if(j.ok)return res(j.data);
         // only ask again if THIS sign-in is wrong (an answer to a request sent before signing in is ignored)
         if(/Wrong PIN/.test(j.error)&&sent===PIN)askPin(true);
         rej(new Error(/Unknown action/.test(j.error)?'The Apps Script needs updating: paste the latest Code.gs and deploy a New version':j.error));
-      }).catch(()=>rej(new Error('No connection — check Wi-Fi')));
+      }).catch(e=>rej(e&&e.srv?e:new Error('No connection — check Wi-Fi')));
   });
 }
 
