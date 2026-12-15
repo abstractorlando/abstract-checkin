@@ -1550,8 +1550,9 @@ async function saveProjects(id){
       if(!project&&!w)return;if(!project)bad='Add the project name';else if(!w)bad=`Pick Storage, Shipping or Took home for ${project}`;items.push({project,where:w&&w.w,pay})});
     list.push({row:+gEl.dataset.row,items})});
   if(bad)return toast(bad,4000);
-  const p2bad=list.find(l=>{const n=l.items.filter(i=>i.pay==='p2');return n.length&&(n.length%2||new Set(n.map(i=>i.project)).size<n.length)});
-  if(p2bad)return toast('Pick Any 2 is 2 DIFFERENT pieces per person. Check '+((cache[p2bad.row]||{}).name||'this guest')+'.',5000);
+  // Pick Any 2 comes in pairs (2 of the same piece is fine when we accommodate someone)
+  const p2bad=list.find(l=>{const n=l.items.filter(i=>i.pay==='p2');return n.length%2});
+  if(p2bad)return toast('Pick Any 2 is 2 pieces. Pick the second piece for '+((cache[p2bad.row]||{}).name||'this guest')+', or remove the extra row.',5000);
   // Golden Ticket picked for someone with no digital ticket: make sure it's real (an old gold metal card is fine)
   const noTicket=list.filter(l=>l.items.filter(i=>i.pay==='gt').length&&RW[l.row]&&!RW[l.row].none&&!RW[l.row].open&&!RW[l.row].used).map(l=>(cache[l.row]||{}).name||'This guest');
   if(noTicket.length&&!await askChoice('No Golden Ticket on file',`${noTicket.join(', ')} ${noTicket.length>1?"don't":"doesn't"} have a digital Golden Ticket. Did they hand in a gold metal card?`,[{label:'Yes, they used a gold metal card',value:1,main:1},{label:'Go back',value:0}]))return;
