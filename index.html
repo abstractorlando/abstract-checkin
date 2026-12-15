@@ -1597,14 +1597,10 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
     if(v)try{RW[row]=await call('rewardAction',row,v,1);await loadRewards(Object.keys(RW).filter(r=>RW[r]&&RW[r].key===x.key));toast('Rewards on for '+who)}catch(e){toast(e.message||String(e),5000)}
     return}
   if(x.fromProjects&&(x.used||x.free))return toast(`${who}: ${x.used?'Golden Ticket':'comp'} was set in Edit projects. Change it there.`,5000);
-  if(x.used)opts.push({label:'Undo: Golden Ticket not used',value:'redeem'});
-  else if(x.open&&x.open.earned===x.date)opts.push({label:'Use it today on a 2nd project (today\'s paid project keeps its punch)',value:'redeem',main:1});
-  else if(x.open)opts.push({label:`Use Golden Ticket today (expires ${rwNice(x.open.expires)})`,value:'redeem',main:1});
-  opts.push({label:x.free?'Undo: not a free project':'Free project today (no punch)',value:'free'});
   if(x.cardUrl)opts.push({label:'Open their rewards card (what the guest sees)',value:'card'});
   if(x.owner)opts.push({label:'No rewards for this guest (owners only)',value:'norewards'});
   opts.push({label:'Close',value:''});
-  let v=await rwAsk(row,x,x.open||x.used?`${who} · Golden Ticket`:who,x.used?'Used today for one project up to $200.':x.open&&x.open.earned===x.date?`Earned today! One project up to $200. They can use it today on a 2nd project, or on their very next visit, by ${rwNice(x.open.expires)}.`:x.open?`One project up to $200, expires ${rwNice(x.open.expires)}. It must be used on this visit: if they skip it today, it's gone.`:'',opts);
+  let v=await rwAsk(row,x,x.open||x.used?`${who} · Golden Ticket`:who,x.used?'Used today for one project up to $200.':x.open&&x.open.earned===x.date?`Earned today! One project up to $200. They can use it today on a 2nd project (mark it Golden Ticket in Edit projects), or on their very next visit, by ${rwNice(x.open.expires)}.`:x.open?`One project up to $200, expires ${rwNice(x.open.expires)}. It must be used on this visit: if they skip it today, it's gone. When you add projects, mark that project as Golden Ticket.`:'',opts);
   if(!v)return;let n=1;
   if(v==='card'){window.open(x.cardUrl,'_blank');return}
   if(v==='norewards'&&!await askChoice(`No rewards for ${who}?`,'They won\'t earn punches or Golden Tickets on any visit (friends of the studio, family, special deals). You can turn it back on anytime.',[{label:'Yes, no rewards',value:1,main:1},{label:'Go back',value:0}]))return;
@@ -1617,18 +1613,27 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
 /* Rewards box: tap the circles to set the punches (match a paper card, fix a mistake), plus the other options as buttons */
 function rwAsk(row,x,title,text,btns){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
   // The circles are ONLY the paper card / earlier punches. Today's visit is left out: it's punched automatically.
+  // Taps only change the circles on screen; nothing is saved until they tap Save.
   const today1=x.date===new Date().toLocaleDateString('en-CA')&&!x.free&&!x.used?1:0,
-    P=Math.max(0,x.punches-today1),N=x.need,
-    dot=k=>`<span class="rwcw"><button type="button" class="rwc${k<=P?' on':''}" data-k="${k}" aria-label="${k} punch${k>1?'es':''}">${k<=P?'✓':k}</button></span>`;
+    P=Math.max(0,x.punches-today1),N=x.need;let sel=P,back=false;
   m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 ${text?8:14}px">${esc(title)}</h2>${text?`<p class="muted" style="margin:0 0 14px">${esc(text)}</p>`:''}
-    <div class="rwcs">${Array.from({length:N},(_,i)=>dot(i+1)).join('')}<span class="rwcw"><button type="button" class="rwc gt${x.open?' on':''}" data-k="gt" aria-label="Golden Ticket"><span class="gtw">GOLDEN<br>TICKET</span></button></span></div>
-    <div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then throw the paper card away.<br><b>Don't punch for today's visit.</b> That's done automatically.<br><span>Mistake? Tap a filled circle to take it back.</span></div>`+
-    btns.map((b,i)=>`<button type="button" class="btn ${b.main?'main':'ghost'}" style="width:100%;margin-top:${i?8:0}px" data-i="${i}">${esc(b.label)}</button>`).join('')+`</div>`;
+    <div class="rwcs" id="rwcs"></div>
+    <div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then tap <b>Save</b> and throw the paper card away.<br><b>Don't punch for today's visit.</b> That's done automatically.<br><span>Mistake? Tap a filled circle to take it back, then Save.</span></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px"><button type="button" class="btn ghost" style="flex:1" id="rwCancel">Cancel</button><button type="button" class="btn main" style="flex:2" id="rwSave" disabled>Save</button></div>`+
+    btns.filter(b=>b.value).map((b,i)=>`<button type="button" class="btn ghost" style="width:100%;margin-top:${i?8:0}px" data-i="${btns.indexOf(b)}">${esc(b.label)}</button>`).join('')+`</div>`;
+  const draw=()=>{const on=x.open&&!back;
+    m.querySelector('#rwcs').innerHTML=Array.from({length:N},(_,i)=>{const k=i+1;return `<span class="rwcw"><button type="button" class="rwc${k<=sel?' on':''}" data-k="${k}" aria-label="${k} punch${k>1?'es':''}">${k<=sel?'✓':k}</button></span>`}).join('')+
+      `<span class="rwcw"><button type="button" class="rwc gt${on||sel>=N?' on':''}" data-k="gt" aria-label="Golden Ticket"><span class="gtw">GOLDEN<br>TICKET</span></button></span>`;
+    const changed=sel!==P||back,sv=m.querySelector('#rwSave');sv.disabled=!changed;
+    sv.textContent=!changed?'Save':back?'Save: take back Golden Ticket':sel>P?`Save: add ${sel-P} punch${sel-P>1?'es':''}`:`Save: remove ${P-sel} punch${P-sel>1?'es':''}`;
+    m.querySelectorAll('.rwc').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+      if(k==='gt'){if(x.open&&sel===P){back=!back}else{sel=sel>=N?P:N}}   // gold: fill the card, or take back an unused ticket
+      else{const c=+k;sel=c<=sel?c-1:c;back=false}
+      draw()})};
+  draw();
+  m.querySelector('#rwCancel').onclick=()=>{m.remove();res('')};
+  m.querySelector('#rwSave').onclick=()=>{m.remove();res(back?{v:'remove',n:1}:{v:sel>P?'add':'remove',n:Math.abs(sel-P)})};
   m.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{m.remove();res(btns[+b.dataset.i].value)});
-  m.querySelectorAll('.rwc').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
-    // gold slot: take back an unused ticket, or fill the whole card (earns the ticket)
-    if(k==='gt'){m.remove();return res(x.open?{v:'remove',n:1}:{v:'add',n:N-P})}
-    const c=+k,t=c<=P?c-1:c,d=t-P;if(!d)return;m.remove();res({v:d>0?'add':'remove',n:Math.abs(d)})});
   document.body.appendChild(m)})}
 /* Golden Ticket: after 5 punches the guest gets the gold card. This prints its sticker: expires one month from today. */
 function goldenExpiry(from){const d=new Date(from||Date.now());const day=d.getDate();const e=new Date(d.getFullYear(),d.getMonth()+1,1);
