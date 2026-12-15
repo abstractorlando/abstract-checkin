@@ -1507,13 +1507,13 @@ const needsProjects=p=>p.some(g=>!(g.details||[]).length);
 function projectsLine(p){const id=p[0].partyId,all=p.flatMap(g=>(g.details||[]).map(d=>Object.assign({who:g.name},d)));
   if(needsProjects(p))return `<div class="pjl need"><span>📝 <b>Projects not added yet</b>${all.length?` (${p.filter(g=>!(g.details||[]).length).length} guest${p.filter(g=>!(g.details||[]).length).length>1?'s':''} missing)`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Add projects</button></div>`;
   const c=w=>all.filter(d=>d.where===w);const by=(p.find(g=>g.detailsBy)||{}).detailsBy||'',[who,at]=by.split('|');
-  return `<div class="pjl"><span><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(isPaid),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t&&OWN()?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price)</small>':''}`:''})()}
+  return `<div class="pjl"><span><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(isPaid),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t&&OWN()?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price saved)</small>':''}`:''})()}
     ${who?`<br><small class="muted">Projects added by ${esc(who)}${at?' · '+exactTime(at):''}</small>`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Edit projects</button></div>`}
 let PROJECTS=null;
 const PT_ALL=()=>PROJECTS?PROJECTS.map(p=>p.name):Object.values(PIECE_TYPES).flat();
 const OWN=()=>!!(ME&&ME.owner);   // prices are for owners only (data for reports), so the team's screens stay simple
 const pjPrice=n=>{const p=PROJECTS&&PROJECTS.find(x=>x.name.toLowerCase()===String(n).trim().toLowerCase());return p&&p.price!==''&&p.price!=null?+p.price:null};
-const dPrice=d=>d.price!==''&&d.price!=null?+d.price:pjPrice(d.project);   // the price saved with the project, else today's list price
+const dPrice=d=>d.price!==''&&d.price!=null?+d.price:null;   // only the price saved with the project (past visits stay unpriced)
 const isHome=n=>!!(PROJECTS&&PROJECTS.find(p=>p.name.toLowerCase()===String(n).trim().toLowerCase()&&p.home));
 async function loadProjects(){try{PROJECTS=await call('getProjects')}catch(e){}}
 function openProjects(id){
