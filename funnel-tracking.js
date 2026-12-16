@@ -28,6 +28,9 @@
  *   hold_expired             the 10-minute hold ran out               (existing event name)
  *   bk_exit_after_<step>     the guest left or switched away after reaching <step> (a guest who comes back
  *                            and finishes is still counted here, so compare with purchases)
+*
+ * Also (Dec 2026): the same visit's steps go to our own Sheet ("Funnel" tab, see Funnel.gs in Apps Script) with a
+ * random visit id, device type and source (utm tags / ad click / referrer). No names, phones, emails or card details.
  */
 (function () {
   'use strict';
@@ -54,6 +57,46 @@
       } catch (e) {}
     }
 
+    /* ---------- our own funnel log (Funnel tab in the Sheet, Dec 2026) ----------
+       One random id per visit, device type, and where the visit came from. No names, phones or emails. */
+    var FA = (function () {
+      var fid = '';
+      try { if (q.get('done')) fid = sessionStorage.getItem('ao_fid') || ''; } catch (e) {}   // back from a bank check: same visit
+      if (!fid) fid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      try { sessionStorage.setItem('ao_fid', fid); } catch (e) {}
+      var ua = navigator.userAgent || '', w = Math.min(screen.width || 0, screen.height || 0) || window.innerWidth;
+      var dev = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'tablet'
+        : /Mobi|iPhone|Android/i.test(ua) || w < 600 ? 'mobile' : 'desktop';
+      var src = q.get('utm_source') || '', med = q.get('utm_medium') || '', camp = q.get('utm_campaign') || '';
+      var click = q.get('gclid') || q.get('gbraid') || q.get('wbraid') ? 'google' : q.get('fbclid') ? 'meta' : q.get('msclkid') ? 'microsoft' : '';
+      if (!src && click) { src = click; med = med || 'cpc'; }
+      if (!src) {
+        if (EMB) src = 'website (not passed)';
+        else { var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) {} src = ref && ref !== location.hostname ? ref : 'direct'; }
+      }
+      return { fid: fid, dev: dev, src: src, med: med, camp: camp, click: click, emb: EMB ? 1 : 0 };
+    })();
+    window.AO_FA = FA;   // book.html sends this with the hold, so the Pending row links to this visit
+    var SQ = [], STIMER = null, SMAX = 0, SDONE = {};
+    function sflush(beacon) {
+      clearTimeout(STIMER); STIMER = null;
+      if (!SQ.length || typeof API_URL === 'undefined') return;
+      var body = JSON.stringify({ public: true, fn: 'funnel', args: [SQ.splice(0, 25), FA] });
+      try {
+        if (beacon && navigator.sendBeacon && navigator.sendBeacon(API_URL, body)) return;
+        fetch(API_URL, { method: 'POST', body: body, credentials: 'omit', keepalive: true }).catch(function () {});
+      } catch (e) {}
+    }
+    /* ev: start, s1_done, s2_started, s2_done, card_complete, book_tapped, hold_expired, err, exit */
+    var SSTEP = { start: 1, s1_done: 2, s2_started: 3, s2_done: 4, card_complete: 6, book_tapped: 7 };
+    function slog(ev, extra) {
+      try {
+        if (SSTEP[ev]) { if (SDONE[ev]) return; SDONE[ev] = 1; if (ev !== 'start' && !SDONE.start) slog('start'); SMAX = Math.max(SMAX, SSTEP[ev]); }
+        SQ.push(Object.assign({ ev: ev, at: Date.now(), size: partySize() }, extra || {}));
+        if (!STIMER) STIMER = setTimeout(function () { sflush(false); }, 4000);
+      } catch (e) {}
+    }
+
     var seen = {};      // steps already reported once
     var last = null;    // the furthest-moving step the guest most recently reached
     var done = false;   // reached the confirmed screen
@@ -72,6 +115,7 @@
     function err(what) {
       errCount[what] = (errCount[what] || 0) + 1;
       if (errCount[what] <= 3) send('bk_err_' + what);
+      if (errCount[what] <= 2 && what !== 'no_open_days' && what !== 'availability') slog('err', { what: what });
     }
 
     /* ---------- days and times (3-step form: month calendar in #calWrap, times in #times) ---------- */
@@ -90,12 +134,14 @@
     function dayOrTime(e) {
       var d = closest(e.target, '#calWrap button[data-d]');
       if (d && !d.disabled) {
+        slog('start');
         if (seen['20_day_picked']) { var n = (errCount._dc = (errCount._dc || 0) + 1); if (n <= 5) send('bk_21_day_changed'); }
         else step('20_day_picked');
         return;
       }
       var t = closest(e.target, '#times .time');
       if (t && !t.disabled) {
+        slog('start');
         if (seen['30_time_picked']) { var m = (errCount._tc = (errCount._tc || 0) + 1); if (m <= 5) send('bk_31_time_changed'); }
         else step('30_time_picked');
       }
@@ -108,10 +154,10 @@
       if (!b || b.disabled) return;
 
       if (b.id === 'plus' || b.id === 'minus') {
-        setTimeout(function () { step('35_size_changed'); }, 0);   // wait so party_size shows the new number
+        setTimeout(function () { step('35_size_changed'); slog('start'); }, 0);   // wait so party_size shows the new number
       }
-      if (b.id === 'next1') step('38_visit_continue', { repeat: true });                       // step 1 Continue (day + time + size picked)
-      if (b.id === 'toPay') { sweepFields(); step('50_continue_tapped', { repeat: true }); }
+      if (b.id === 'next1') { step('38_visit_continue', { repeat: true }); slog('s1_done'); }                       // step 1 Continue (day + time + size picked)
+      if (b.id === 'toPay') { sweepFields(); step('50_continue_tapped', { repeat: true }); slog('s2_done'); }
       if (b.id === 'back') step('65_back_to_details', { repeat: true });
       if (b.id === 'book') {
         var a = g('agree');
@@ -121,6 +167,7 @@
         var guests = partySize() || 1;
         var per = (typeof AVG_SPEND_PER_GUEST === 'number') ? AVG_SPEND_PER_GUEST : 100;
         step('70_book_tapped', { event: 'add_payment_info', repeat: true, params: { currency: 'USD', value: guests * per } });
+        slog('book_tapped'); sflush(false);
       }
     }, true);
 
@@ -133,6 +180,7 @@
       if (!k) return;
       step('40_details_started');
       step(k);
+      slog('s2_started');
     }
     // a tap into the field, typing, or the browser's autofill filling it in (autofill never taps the other fields)
     document.addEventListener('focusin', function (e) { touched(e.target); });
@@ -184,7 +232,7 @@
     var tm = g('timer'), wasOut = false;
     if (tm) new MutationObserver(function () {
       var out = tm.classList.contains('out');
-      if (out && !wasOut) step('57_hold_expired', { event: 'hold_expired', repeat: true });
+      if (out && !wasOut) { step('57_hold_expired', { event: 'hold_expired', repeat: true }); slog('hold_expired'); }
       wasOut = out;
     }).observe(tm, { attributes: true, attributeFilter: ['class'] });
 
@@ -202,6 +250,7 @@
         : /incomplete|invalid|in the past|security code|postal|zip/i.test(t) ? 'incomplete_card'
         : 'other';
       send('payment_error', { reason: why });
+      slog('err', { what: 'card_' + why });
     }).observe(e2, { childList: true, characterData: true, subtree: true });
 
     /* "card fields filled in": the card form lives inside Stripe, so listen on Stripe's own change event.
@@ -219,6 +268,7 @@
         if (now - lastCardAt < 3000) return;
         lastCardAt = now;
         step('56_card_complete', { event: 'payment_card_complete', repeat: true });
+        slog('card_complete');
       });
     }
 
@@ -265,11 +315,14 @@
     /* ---------- finished, and leaving ---------- */
     var cf = g('confirmed');
     if (cf) new MutationObserver(function () {
-      if (!cf.classList.contains('hide')) { done = true; step('99_booked_screen'); }
+      if (!cf.classList.contains('hide')) { done = true; step('99_booked_screen'); sflush(false); }
     }).observe(cf, { attributes: true, attributeFilter: ['class'] });
 
     var exitFor = null;
+    var sExitAt = -1;
     function leaving() {
+      if (!done && SDONE.start && sExitAt !== SMAX) { sExitAt = SMAX; slog('exit', { step: Math.max(SMAX, seen['55_payment_shown'] ? 5 : 0) }); }
+      sflush(true);
       if (done || !last || exitFor === last) return;
       exitFor = last;
       send('bk_exit_after_' + last);

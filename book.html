@@ -515,7 +515,7 @@ $('toPay').onclick=async()=>{
     const key=JSON.stringify([sel,size,d.phone,d.name,d.email,guests,note]);
     if(booking&&booking.key!==key)booking=null;
     if(!booking){
-      const r=await call('startBooking',{date:sel.date,time:sel.time,size,name:d.name,phone:d.phone,email:d.email,guests,note,addons:[],code:(AV.private&&AV.private.code)||'',policy:true});
+      const r=await call('startBooking',{date:sel.date,time:sel.time,size,name:d.name,phone:d.phone,email:d.email,guests,note,addons:[],code:(AV.private&&AV.private.code)||'',policy:true,fa:window.AO_FA||null});
       booking={id:r.bookingId,secret:r.clientSecret,key};
       startHold(Date.now()+(AV.holdMinutes||10)*60000);
       try{sessionStorage.setItem('ao_booking',booking.id)}catch(e){}
