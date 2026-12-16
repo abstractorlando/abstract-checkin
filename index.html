@@ -1492,7 +1492,6 @@ function storageLine(p){
       <span class="muted" style="font-size:13px">${sent?'Guest notified by '+sent:s.notifyAt?'Guest will be notified '+exactTime(s.notifyAt).replace(/, (\d)/,' at $1'):'Guest not notified yet'}${s.reminders?` · ${s.reminders} reminder${s.reminders>1?'s':''} sent`:''}</span>
       ${s.pickupBy&&!s.pickedUp?`<div style="font-size:14px;margin-top:4px;color:${s.pickupBy<today()?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(s.pickupBy))}</b>${s.pickupBy<today()?' · past the deadline':''}</div>`:''}</div>
     <div style="display:flex;gap:6px;flex-direction:column">${s.pickedUp?'':`<button class="btn main small" style="width:auto" onclick="pickedUp('${id}')">Mark picked up</button>`}
-      <button class="btn ghost small" onclick="printTicket('${id}')">🧾 Ticket</button>
       ${s.pickedUp?'':`<button class="btn ghost small" onclick="pickedUp('${id}','ship')">📦 Ship instead</button>`}
       <button class="btn ghost small" onclick="openStore('${id}')">Edit</button>
       ${items.some(i=>i.picked)?`<button class="btn ghost small" onclick="undoPickup('${id}')">↩ Undo pickup</button>`:''}</div></div>`;
