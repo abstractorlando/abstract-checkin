@@ -1182,6 +1182,7 @@ function askBox(o){return new Promise(res=>{const m=document.createElement('div'
 let NSNOW=null;   // guests marked no-show right in the check-in box
 /** Right after check-in: anyone just checked in with a Golden Ticket waiting (even if someone else booked the party) gets a gold pop-up. */
 /* PLUS1 / Golden Ticket bookings: promos can't be combined with a gift card, so concierge asks first */
+const PROMO_BOTH="They can't use PLUS1 and a Golden Ticket together either. One promo per visit.";
 const PROMO_ASK="Ask if anyone is using a promotional gift card today, before they pick projects. Promos can't be combined.";
 function promoOf(b){if(!b)return '';const n=(b.note||'')+' '+(b.staffNote||'');const p=[];
   if(/\bplus\s*-?\s*(1|one)\b/i.test(n))p.push('PLUS1');
@@ -1190,7 +1191,7 @@ function promoOf(b){if(!b)return '';const n=(b.note||'')+' '+(b.staffNote||'');c
 function promoNotice(b){const p=promoOf(b);if(!p)return;
   const d=document.createElement('div');d.className='modal';d.style.zIndex=41;
   d.innerHTML=`<div class="mbox askbox" role="dialog" aria-modal="true" style="text-align:center"><div style="background:#c40056;color:#fff;border-radius:16px;padding:16px 14px;margin-bottom:14px"><div style="font-size:12px;font-weight:800;letter-spacing:.2em">🚩 ${esc(p)} BOOKING</div><div style="font-size:21px;font-weight:800;margin-top:6px">Any promotional gift cards today?</div></div>
-    <p style="margin:0 0 14px">${PROMO_ASK} If they want to use one, they choose: the promo <b>or</b> the promotional gift card.</p>
+    <p style="margin:0 0 14px">${PROMO_ASK} If they want to use one, they choose: the promo <b>or</b> the promotional gift card.${/\+/.test(p)?' '+PROMO_BOTH:''}</p>
     <button class="btn main" style="width:100%">Got it, I'll ask</button></div>`;
   d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
 async function gtNotice(saved){const rows=(saved||[]).map(g=>g.row).filter(Boolean);if(!rows.length)return;
@@ -2692,7 +2693,7 @@ function renderArrivals(){
     if(g.visits)hl.push(`${g.visits} past visit${g.visits>1?'s':''}`);else if(!/cancel/i.test(b.status))hl.push('<b class="gm1">1st visit</b>');
     if(nsN>0&&!b.partyId)hl.push(`<b class="gmns">no-showed ${nsN===1?'once':nsN+'×'} before</b>`);
     const hist=hl.length?`<span class="gmeta">${hl.join(' · ')}</span>`:'',ns='';
-    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${PROMO_ASK}</span>`:'';
+    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${PROMO_ASK}${/\+/.test(pr)?' '+PROMO_BOTH:''}</span>`:'';
     const snote=b.staffNote?`<span class="snote">📝 <b>Team note:</b> ${esc(b.staffNote)}</span>`:'';
     const gnote='';   // colors and notes live in the guest profile, not on the list
         const tools='';
