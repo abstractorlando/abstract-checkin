@@ -2693,7 +2693,7 @@ function renderArrivals(){
     if(g.visits)hl.push(`${g.visits} past visit${g.visits>1?'s':''}`);else if(!/cancel/i.test(b.status))hl.push('<b class="gm1">1st visit</b>');
     if(nsN>0&&!b.partyId)hl.push(`<b class="gmns">no-showed ${nsN===1?'once':nsN+'×'} before</b>`);
     const hist=hl.length?`<span class="gmeta">${hl.join(' · ')}</span>`:'',ns='';
-    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${/\+/.test(pr)?'One promo only. ':''}Ask about promotional gift cards first. Not combinable.</span>`:'';
+    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${PROMO_ASK}${/\+/.test(pr)?' '+PROMO_BOTH:''}</span>`:'';
     const snote=b.staffNote?`<span class="snote">📝 <b>Team note:</b> ${esc(b.staffNote)}</span>`:'';
     const gnote='';   // colors and notes live in the guest profile, not on the list
         const tools='';
