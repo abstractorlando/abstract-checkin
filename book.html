@@ -137,6 +137,14 @@
   .isbusy{pointer-events:none;position:relative;opacity:.75}
   .isbusy::after{content:'';display:inline-block;vertical-align:-3px;margin-left:8px;border-color:currentColor;border-top-color:transparent;opacity:.8}
   @keyframes spin{to{transform:rotate(360deg)}}
+  /* step 2 of the booking conversion plan (Dec 2026): price anchor, trust line, text-us, texting consent.
+     Shown only with ?s2=1 until Mohannad + Aliana approve, then switched on for everyone (S2_ON below). */
+  .s2only{display:none}html.s2 .s2only{display:block}
+  .anchor{text-align:center;margin:0 4px 12px;font-size:13.5px;font-weight:600;color:#4a3730;line-height:1.55}
+  .anchor b{color:#0b7a3e}.anchor i{font-style:normal;color:var(--muted);margin:0 5px}
+  .trust{text-align:center;margin:12px 0 0;font-size:14px;font-weight:700;color:#4a3730;line-height:1.5}
+  .trust .stars{color:#e0a100;letter-spacing:1px}
+  .textus{text-align:center;margin:12px 0 0;font-size:14px;color:var(--muted)}.textus a{color:var(--purp);font-weight:700}
 </style>
 </head>
 <body>
@@ -180,11 +188,13 @@
         <p class="muted" id="timeNote" style="margin:0 0 14px"></p>
         <div class="times" id="times"><p class="muted">Pick a day first.</p></div>
       </div>
+      <p class="textus s2only">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a></p>
       <div class="bar"><p class="bsum" id="sum1">Pick a day and time</p><button class="go" id="next1" disabled>Continue</button></div>
     </div>
 
     <!-- 2 · your details -->
     <div id="s2" class="hide">
+      <p class="anchor s2only"><b>$0 due today</b><i>·</i>Projects from $50/person<i>·</i>Pick your piece when you arrive<i>·</i>Free reschedule up to 24h before</p>
       <div class="card" style="padding:14px 16px"><div class="chip"><span id="chip2"></span><a href="#" id="chg2">Change</a></div></div>
       <div class="card" id="detailsCard">
         <h2 style="margin:0;font-size:18px">Add your info</h2>
@@ -204,11 +214,14 @@
         <p class="err" id="err1"></p>
       </div>
       <p class="muted" style="text-align:center;margin:0" id="lockLine"></p>
+      <p class="trust s2only"><span class="stars">★★★★★</span> 5.0 on Google · 40,000+ guests · near Disney Springs</p>
+      <p class="textus s2only">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a></p>
       <div class="bar"><button class="go" id="toPay">Continue</button></div>
     </div>
 
     <!-- 3 · hold with a card -->
     <div id="s3" class="hide">
+      <p class="anchor s2only"><b>$0 due today</b><i>·</i>Projects from $50/person<i>·</i>Pick your piece when you arrive<i>·</i>Free reschedule up to 24h before</p>
       <div class="card"><div class="timer" id="timer"></div><div id="summary"></div><div class="policy" id="policyText" style="margin-top:14px"></div></div>
       <div class="card hide" id="addonCard"><div id="addons" style="margin-top:-16px"></div></div>
       <div class="card" id="payCard">
@@ -217,6 +230,8 @@
         <input type="checkbox" id="agree" checked hidden><p class="agreeLine" id="agreeText"></p>
         <p class="err" id="err2"></p>
       </div>
+      <p class="trust s2only"><span class="stars">★★★★★</span> 5.0 on Google · 40,000+ guests</p>
+      <p class="textus s2only">Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a></p>
       <div class="bar"><button class="go" id="book">Agree &amp; confirm</button><button class="ghost" id="back">Back</button></div>
     </div>
   </section>
@@ -272,6 +287,11 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwvba_1OZKz5alSsEVV8pXW
  * Opened on its own (direct link): loads GA4 + Meta Pixel here. */
 const GA4_ID='G-HWWX6TQXWG', META_PIXEL='917533327429371', AVG_SPEND_PER_GUEST=100;
 const EMBEDDED=window.parent!==window;
+// Step 2 changes: off for guests until approved (preview with ?s2=1). To switch on for everyone, set S2_ON=true.
+const S2_ON=false,S2=S2_ON||new URLSearchParams(location.search).get('s2')==='1';
+if(S2){document.documentElement.classList.add('s2');
+  document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('#detailsCard .hint');
+    if(h&&!GKEY)h.textContent="We'll text your confirmation and reminders here, plus a link to finish booking if you get interrupted."})}
 if(!EMBEDDED){
   const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA4_ID;document.head.appendChild(s);
   window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA4_ID);
