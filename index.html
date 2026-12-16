@@ -268,7 +268,7 @@
   .scap input.saving{color:var(--muted)}
   .gcom{display:block;font-size:13px;font-weight:500;color:#4a4257;background:#f1eefb;border-radius:8px;padding:3px 8px;margin-top:4px}
   .arr .t .szp{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:2px auto 0;width:54px;height:48px;background:#efeaff;color:var(--purp);border:1.5px solid #d8cff7;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1}.arr .t .szp b{font-size:20px;letter-spacing:0;margin-bottom:3px}
-  .promo{display:block;font-size:13px;font-weight:600;color:#fff;background:#c40056;border-radius:8px;padding:4px 8px;margin-top:4px}
+  .promo{display:block;font-size:13px;font-weight:600;color:#a3003f;background:#ffe4ee;border:1px solid #f7b3cb;border-radius:8px;padding:3px 8px;margin-top:4px}.promo b{color:#c40056}
   .snote{display:block;font-size:13px;font-weight:600;color:#8a5a00;background:#fff5e0;border-radius:8px;padding:3px 8px;margin-top:4px;font-style:normal}
   .gbar{border:2px solid;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}.gbar b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--purp);margin-bottom:2px}.gbar span{white-space:pre-wrap}
   .bkw{font-size:17px;font-weight:600;margin:4px 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2693,7 +2693,7 @@ function renderArrivals(){
     if(g.visits)hl.push(`${g.visits} past visit${g.visits>1?'s':''}`);else if(!/cancel/i.test(b.status))hl.push('<b class="gm1">1st visit</b>');
     if(nsN>0&&!b.partyId)hl.push(`<b class="gmns">no-showed ${nsN===1?'once':nsN+'×'} before</b>`);
     const hist=hl.length?`<span class="gmeta">${hl.join(' · ')}</span>`:'',ns='';
-    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${PROMO_ASK}${/\+/.test(pr)?' '+PROMO_BOTH:''}</span>`:'';
+    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${/\+/.test(pr)?'One promo only. ':''}Ask about promotional gift cards first. Not combinable.</span>`:'';
     const snote=b.staffNote?`<span class="snote">📝 <b>Team note:</b> ${esc(b.staffNote)}</span>`:'';
     const gnote='';   // colors and notes live in the guest profile, not on the list
         const tools='';
