@@ -268,6 +268,7 @@
   .scap input.saving{color:var(--muted)}
   .gcom{display:block;font-size:13px;font-weight:500;color:#4a4257;background:#f1eefb;border-radius:8px;padding:3px 8px;margin-top:4px}
   .arr .t .szp{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:2px auto 0;width:54px;height:48px;background:#efeaff;color:var(--purp);border:1.5px solid #d8cff7;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1}.arr .t .szp b{font-size:20px;letter-spacing:0;margin-bottom:3px}
+  .promo{display:block;font-size:13px;font-weight:600;color:#fff;background:#c40056;border-radius:8px;padding:4px 8px;margin-top:4px}
   .snote{display:block;font-size:13px;font-weight:600;color:#8a5a00;background:#fff5e0;border-radius:8px;padding:3px 8px;margin-top:4px;font-style:normal}
   .gbar{border:2px solid;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}.gbar b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--purp);margin-bottom:2px}.gbar span{white-space:pre-wrap}
   .bkw{font-size:17px;font-weight:600;margin:4px 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1180,6 +1181,18 @@ function askBox(o){return new Promise(res=>{const m=document.createElement('div'
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.a==='3'?'third':b.dataset.a==='1')});document.body.appendChild(m);setTimeout(()=>m.querySelector('[data-a="1"]').focus(),30)})}
 let NSNOW=null;   // guests marked no-show right in the check-in box
 /** Right after check-in: anyone just checked in with a Golden Ticket waiting (even if someone else booked the party) gets a gold pop-up. */
+/* PLUS1 / Golden Ticket bookings: promos can't be combined with a gift card, so concierge asks first */
+const PROMO_ASK="Ask if anyone is using a gift card today, before they pick projects. Promos can't be combined.";
+function promoOf(b){if(!b)return '';const n=(b.note||'')+' '+(b.staffNote||'');const p=[];
+  if(/\bplus\s*-?\s*(1|one)\b/i.test(n))p.push('PLUS1');
+  if(/golden\s*ticket/i.test(n)||(typeof RWT!=='undefined'&&RWT[String(b.phone||'').replace(/\D/g,'').slice(-10)]))p.push('GOLDEN TICKET');
+  return p.join(' + ')}
+function promoNotice(b){const p=promoOf(b);if(!p)return;
+  const d=document.createElement('div');d.className='modal';d.style.zIndex=41;
+  d.innerHTML=`<div class="mbox askbox" role="dialog" aria-modal="true" style="text-align:center"><div style="background:#c40056;color:#fff;border-radius:16px;padding:16px 14px;margin-bottom:14px"><div style="font-size:12px;font-weight:800;letter-spacing:.2em">🚩 ${esc(p)} BOOKING</div><div style="font-size:21px;font-weight:800;margin-top:6px">Any gift cards today?</div></div>
+    <p style="margin:0 0 14px">${PROMO_ASK} If they want to use a gift card, they choose: the promo <b>or</b> the gift card.</p>
+    <button class="btn main" style="width:100%">Got it, I'll ask</button></div>`;
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
 async function gtNotice(saved){const rows=(saved||[]).map(g=>g.row).filter(Boolean);if(!rows.length)return;
   let m;try{m=await call('rewardsFor',rows)}catch(e){return}
   const who=rows.map(r=>m[r]).filter(x=>x&&x.started&&x.open&&!x.used&&!x.off&&x.open.earned!==x.date);
@@ -1221,11 +1234,11 @@ async function saveAndPrint(){NSNOW=null;
   if(quick)printLabels(guests.map((g,i)=>({reservation:titleCase(reservation),name:g.name,type:g.type,date:$('dt').value,time:$('tm').value,size:Math.max(guests.length,(picked?Math.max(all.length,+picked.size||0):0)-(NSNOW?NSNOW.length:0)),num:i+1,projects:g.projects})),{direct:true,noMark:true});
   try{
     const saved=await call('saveParty',{date:$('dt').value,time:$('tm').value,reservation:titleCase(reservation),phone:$('ph').value.trim(),email:em,guests,bookingRow:picked?picked.row:0,expected:picked?all.length:0,noShows:NSNOW?NSNOW.length:0,allNames:picked?all.map(g=>g.name).filter(Boolean):[]});
-    const ns=NSNOW;NSNOW=null;picked=null;$('bkFilter').value='';
+    const ns=NSNOW,pk=picked;NSNOW=null;picked=null;$('bkFilter').value='';
     resetForm();toast(`Checked in ${saved.length} guest${saved.length>1?'s':''}`);
     if(ns&&ns.length&&saved[0]){let r=null;for(const n of ns){try{r=await call('partyNoShow',saved[0].partyId,cap(n),false)}catch(e){toast('Could not mark '+n+' as a no-show: '+(e.message||e),5000)}}
       if(r&&r.card&&r.bookingId)setTimeout(()=>feeDecision({bookingId:r.bookingId,reservation:r.reservation,date:r.date,time:r.time,size:ns.length,kind:'noshow',removed:true,guestName:ns.map(cap).join(', ')}),400)}
-    loadArrivals();gtNotice(saved);
+    loadArrivals();promoNotice(pk);gtNotice(saved);
     if(quick){if(saved.length)call('markPrinted',saved.map(g=>g.row)).catch(()=>{})}else printLabels(saved);
   }catch(e){toast('Could not save: '+(e.message||e))}
   btn.disabled=false;btn.textContent=WALKIN?'Check in walk-in & print':'Check in & print labels';
@@ -2679,11 +2692,12 @@ function renderArrivals(){
     if(g.visits)hl.push(`${g.visits} past visit${g.visits>1?'s':''}`);else if(!/cancel/i.test(b.status))hl.push('<b class="gm1">1st visit</b>');
     if(nsN>0&&!b.partyId)hl.push(`<b class="gmns">no-showed ${nsN===1?'once':nsN+'×'} before</b>`);
     const hist=hl.length?`<span class="gmeta">${hl.join(' · ')}</span>`:'',ns='';
+    const pr=!/cancel|no-show/i.test(b.status||'')&&promoOf(b),promo=pr?`<span class="promo">🚩 <b>${esc(pr)}</b> · ${PROMO_ASK}</span>`:'';
     const snote=b.staffNote?`<span class="snote">📝 <b>Team note:</b> ${esc(b.staffNote)}</span>`:'';
     const gnote='';   // colors and notes live in the guest profile, not on the list
         const tools='';
     return `${head}<div class="arrw"><button class="arr${(b.partyId&&!part(b))||off?' in':''}${picked&&picked.row===b.row?' sel':''}" onclick="viewBooking(${b.row})">
-    <span class="t">${searching?`<small style="display:block;font-size:12px;color:var(--muted)">${b.date===today()?'Today':niceDate(b.date)}</small>${esc(b.time)}`:''}<span class="szp"><b>${b.size}</b>${b.size===1?'guest':'guests'}</span></span><span class="nm">${b.partyId?'✓ ':''}${esc(b.reservation)}${tag}${namesTag}${wine}${st}${gt}${hist}${ns}${dep}${snote}${gnote}${b.note?`<span class="gcom">💬 <b>Guest wrote:</b> “${esc(b.note)}”</span>`:''}</span></button>${tools}${act}</div>`});
+    <span class="t">${searching?`<small style="display:block;font-size:12px;color:var(--muted)">${b.date===today()?'Today':niceDate(b.date)}</small>${esc(b.time)}`:''}<span class="szp"><b>${b.size}</b>${b.size===1?'guest':'guests'}</span></span><span class="nm">${b.partyId?'✓ ':''}${esc(b.reservation)}${tag}${namesTag}${wine}${st}${gt}${hist}${ns}${dep}${promo}${snote}${gnote}${b.note?`<span class="gcom">💬 <b>Guest wrote:</b> “${esc(b.note)}”</span>`:''}</span></button>${tools}${act}</div>`});
   $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT&&canPriv()?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
     ''||'<p class="muted">No match.</p>';
   if(!searching){const cx=arrivals.filter(b=>isCx(b)&&(!SLOT||b.time===SLOT)).sort((a,b)=>tMin(a.time)-tMin(b.time));
