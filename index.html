@@ -1416,7 +1416,7 @@ async function pairDevice(){const n=$('devName').value.trim()||$('devName').plac
 async function removeDevice(n){if(!confirm(`Remove ${n}? It's signed out right away and will ask for a PIN.`))return;try{await call('removeDevice',n);toast('Removed ✓');loadTeam()}catch(e){toast(e.message||String(e),5000)}}
 function renderProjBox(){const box=$('projBox');if(!ME||!ME.owner||!PROJECTS){box.innerHTML='';return}
   const cats=[...new Set(PROJECTS.map(p=>p.cat))];
-  box.innerHTML=`<h2 style="margin:26px 0 6px">Projects</h2><p class="muted" style="margin:0 0 8px">The list staff pick from, with each project's regular price (used to add up what each party spent). Tick <b>same day</b> for projects guests take home right away (they'll be set to "Took home" automatically).</p>
+  box.innerHTML=`<h2 style="margin:26px 0 6px">Projects</h2><p class="muted" style="margin:0 0 8px">The list staff pick from, with each project's regular price (used to add up what each party spent). Tick <b>same day</b> for projects guests take home right away (only these show a "Took home" option, and it's picked for them automatically).</p>
     <div style="max-height:260px;overflow:auto;border:2px solid var(--line);border-radius:12px;padding:4px 10px">${cats.map(c=>`<div class="pc">${esc(c)}</div>`+PROJECTS.map((p,i)=>p.cat!==c?'':`<div class="ne"><span>${esc(p.name)}</span><span style="display:flex;gap:10px;align-items:center"><label class="pjpe">$<input type="number" min="0" step="1" inputmode="numeric" value="${p.price===''||p.price==null?'':p.price}" placeholder="price" onchange="PROJECTS[${i}].price=this.value===''?'':+this.value;saveProjList()"></label><label class="muted" style="font-size:13px"><input type="checkbox" ${p.home?'checked':''} onchange="PROJECTS[${i}].home=this.checked;saveProjList()"> same day</label><button class="tl" onclick="if(confirm('Remove ${esc(p.name).replace(/'/g,"\\'")} from the list?')){PROJECTS.splice(${i},1);saveProjList()}">Remove</button></span></div>`).join('')).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="pjNew" placeholder="New project name" style="flex:2;min-width:140px"><input id="pjCat" list="pjCats" placeholder="Category" style="flex:1;min-width:110px"><input id="pjPrice" type="number" min="0" inputmode="numeric" placeholder="Price $" style="flex:0 0 100px"><datalist id="pjCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
       <button class="btn main" style="width:auto;padding:0 18px" onclick="if($('pjNew').value.trim()){PROJECTS.push({name:$('pjNew').value.trim(),cat:$('pjCat').value.trim()||'Other',home:false,price:$('pjPrice').value===''?'':+$('pjPrice').value});saveProjList()}">Add</button></div>`}
@@ -1527,27 +1527,30 @@ function openProjects(id){
     <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${OWN()&&pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
     <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="$('pjf_${id}').innerHTML=''">Cancel</button><button class="btn main" style="flex:2;font-size:16px" onclick="saveProjects('${id}')">Save projects</button></div></div>`;
 }
-function pjAuto(inp){if(!isHome(inp.value))return;const seg=inp.parentNode.querySelector('.seg3');[...seg.children].forEach(b=>b.classList.toggle('on',b.dataset.w==='home'))}
+// "Took home" only shows for same-day projects (Hexagon Coasters), and is picked for them automatically
+function pjAuto(inp){const h=isHome(inp.value),seg=inp.parentNode.querySelector('.seg3'),hb=seg.querySelector('[data-w="home"]');
+  hb.hidden=!h;if(h)[...seg.children].forEach(b=>b.classList.toggle('on',b===hb));else hb.classList.remove('on')}
+const whereBtns=(d,home)=>Object.entries(WHERE).map(([k,w])=>`<button type="button" class="${d.where===k?'on':''}" data-w="${k}"${k==='home'&&!home&&d.where!=='home'?' hidden':''} onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${w}</button>`).join('')
 const PAY={'':'Paid',gt:'Golden Ticket',comp:'Comp'};
 // Pick Any 2: $150 per person for 2 of these 6 = $75 per project (so a party's total stays accurate)
 const PICK2={price:75,pieces:['Cub','Dali Bamboo Tray','Daisy - Small Vase','Warhol Acacia Tray','Monet 20"x16"','Tapas Coasters (Set of 4)']};
 const isPaid=d=>!d.pay||d.pay==='p2';
 function pjP2(d){const v=d.project||'';return `<div class="pji p2"><span class="p2tag">Pick Any 2</span><select><option value="">Which piece?</option>${PICK2.pieces.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>${OWN()?`<span class="pjpr">$${PICK2.price}</span>`:''}
-  <div class="seg3">${Object.entries(WHERE).map(([k,w])=>`<button type="button" class="${d.where===k?'on':''}" data-w="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${w}</button>`).join('')}</div>
+  <div class="seg3">${whereBtns(d,false)}</div>
   <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove">×</button></div>`}   // how this project was paid (from the guest's Toast check)
 function pjAddP2(btn){const box=btn.parentNode.querySelector('.pjitems');
   // replace an empty first row, then add the two Pick Any 2 pieces
   [...box.querySelectorAll('.pji:not(.p2)')].forEach(it=>{const i=it.querySelector('input');if(i&&!i.value.trim())it.remove()});
   box.insertAdjacentHTML('beforeend',pjP2({})+pjP2({}))}
 function pjPr(inp){const v=OWN()?pjPrice(inp.value):null;inp.nextElementSibling.textContent=v!=null?'$'+v:''}
-function pjItem(d){if(d.pay==='p2')return pjP2(d);return `<div class="pji"><input list="ptList" placeholder="Project (e.g. Cub)" value="${esc(d.project||'')}" onchange="pjAuto(this);pjPr(this)" oninput="pjPr(this)"><span class="pjpr">${OWN()&&pjPrice(d.project)!=null?'$'+pjPrice(d.project):''}</span>
-  <div class="seg3">${Object.entries(WHERE).map(([k,v])=>`<button type="button" class="${d.where===k?'on':''}" data-w="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div>
+function pjItem(d){if(d.pay==='p2')return pjP2(d);return `<div class="pji"><input list="ptList" placeholder="Project (e.g. Cub)" value="${esc(d.project||'')}" onchange="pjAuto(this);pjPr(this)" oninput="pjAuto(this);pjPr(this)"><span class="pjpr">${OWN()&&pjPrice(d.project)!=null?'$'+pjPrice(d.project):''}</span>
+  <div class="seg3">${whereBtns(d,isHome(d.project))}</div>
   <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove">×</button>
   <div class="seg3 pjpay">${Object.entries(PAY).map(([k,v])=>`<button type="button" class="${(d.pay||'')===k?'on':''}" data-p="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${v}</button>`).join('')}</div></div>`}
 async function saveProjects(id){
   const box=$('pjf_'+id),list=[];let bad='';
   box.querySelectorAll('.pjg').forEach(gEl=>{const items=[];gEl.querySelectorAll('.pji').forEach(it=>{const p2=it.classList.contains('p2'),project=(it.querySelector('input,select').value||'').trim(),w=(it.querySelector('.seg3:not(.pjpay) .on')||{}).dataset,pay=p2?'p2':((it.querySelector('.pjpay .on')||{}).dataset||{}).p||'';
-      if(!project&&!w)return;if(!project)bad='Add the project name';else if(!w)bad=`Pick Storage, Shipping or Took home for ${project}`;items.push({project,where:w&&w.w,pay})});
+      if(!project&&!w)return;if(!project)bad='Add the project name';else if(!w)bad=`Pick Storage or Shipping for ${project}`;items.push({project,where:w&&w.w,pay})});
     list.push({row:+gEl.dataset.row,items})});
   if(bad)return toast(bad,4000);
   // Pick Any 2 comes in pairs (2 of the same piece is fine when we accommodate someone)
