@@ -284,7 +284,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwvba_1OZKz5alSsEVV8pXW
 const GA4_ID='G-HWWX6TQXWG', META_PIXEL='917533327429371', AVG_SPEND_PER_GUEST=100;
 const EMBEDDED=window.parent!==window;
 // Step 2 changes: off for guests until approved (preview with ?s2=1). To switch on for everyone, set S2_ON=true.
-const S2_ON=false,S2=S2_ON||new URLSearchParams(location.search).get('s2')==='1';
+const S2_ON=true,S2=S2_ON||new URLSearchParams(location.search).get('s2')==='1';
 if(S2){document.documentElement.classList.add('s2');
   document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('#detailsCard .hint');
     if(h&&!GKEY)h.textContent="We'll text your confirmation and reminders here, plus a link to finish booking if you get interrupted."})}
