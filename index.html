@@ -1784,6 +1784,7 @@ function pickedUp(id,how){
 }
 /* Pickup ticket for the Star receipt printer (80 mm): big reservation name, every piece with its shelf */
 function printTicket(id){
+  try{document.activeElement&&document.activeElement.blur()}catch(e){}   // keep the search box from catching keys while the print window is open
   // pieces still on the shelf; once everything is picked up, the ticket lists what was picked up (not shipped)
   const p=parties[id],f=p[0],s=f.storage||{},left=(s.items||[]).filter(i=>!i.picked),done=!left.length,items=done?(s.items||[]).filter(i=>!i.ship):left;
   const byShelf=[...items].sort((a,b)=>a.shelf.localeCompare(b.shelf,undefined,{numeric:true}));
@@ -2521,7 +2522,7 @@ function usRender(){
         const all=(s.items||[]).length;return `<div class="ush">${left.length} piece${left.length>1?'s':''} on the shelf${all>left.length?` <span class="muted" style="font-weight:500">· ${goneLabel(s.items||[])}</span>`:''} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
         ${(s.items||[]).slice().sort((a,b)=>(a.picked?1:0)-(b.picked?1:0)).map(i=>`<div class="pcs${i.picked?' gone':''}"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}${i.picked?` <span class="muted">· ${i.ship?'moved to shipping':'picked up'}${i.picked&&/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span>`:''}</span></div>`).join('')}
         ${pb?`<div style="font-size:14px;margin:4px 0;color:${pb<t?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(pb))}</b>${pb<t?' · past the deadline':''}</div>`:''}
-        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="printTicket('${f.partyId}')">🧾 Ticket</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button>${all>left.length?`<button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button>`:''}</div>`}).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button>${all>left.length?`<button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button>`:''}</div>`}).join('')}
       ${g.done.map(p=>{const f=p[0],s=f.storage,gone=(s.items||[]).filter(i=>i.picked);
         return `<div class="ush">${esc(doneLabel(s.items||[]).replace('✓ ',''))} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
         ${gone.map(i=>`<div class="pcs gone"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''} <span class="muted">· ${i.ship?'moved to shipping':'picked up'}${/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span></span></div>`).join('')}
