@@ -1494,7 +1494,8 @@ function storageLine(p){
     <div style="display:flex;gap:6px;flex-direction:column">${s.pickedUp?'':`<button class="btn main small" style="width:auto" onclick="pickedUp('${id}')">Mark picked up</button>`}
       <button class="btn ghost small" onclick="printTicket('${id}')">🧾 Ticket</button>
       ${s.pickedUp?'':`<button class="btn ghost small" onclick="pickedUp('${id}','ship')">📦 Ship instead</button>`}
-      <button class="btn ghost small" onclick="openStore('${id}')">Edit</button></div></div>`;
+      <button class="btn ghost small" onclick="openStore('${id}')">Edit</button>
+      ${items.some(i=>i.picked)?`<button class="btn ghost small" onclick="undoPickup('${id}')">↩ Undo pickup</button>`:''}</div></div>`;
 }
 /* pieces that left the shelf: picked up, or moved to shipping after being stored */
 function goneLabel(items){const g=items.filter(i=>i.picked),sh=g.filter(i=>i.ship).length,pu=g.length-sh;
@@ -1865,6 +1866,22 @@ async function giftUse(i){const c=GIFT.cards[i],amt=parseFloat(String($('gAmt'+i
   try{GIFT.cards[i]=await call('giftUse',c.row,amt,'');renderGift();toast(`Saved ✓ ${usd(GIFT.cards[i].left)} left on this card`,4000)}catch(e){toast(e.message||String(e),5000)}}
 async function giftUndo(i){if(!confirm('Undo the last use on this card? The amount goes back on the balance.'))return;
   try{GIFT.cards[i]=await call('giftUndo',GIFT.cards[i].row);renderGift();toast('Undone ✓')}catch(e){toast(e.message||String(e),5000)}}
+/* Undo a pickup or a "ship instead" (marked by mistake): the ticked pieces go back on the shelf */
+function undoPickup(id){
+  const p=parties[id][0],items=(p.storage.items||[]).map((i,k)=>Object.assign({k},i)).filter(i=>i.picked);
+  const m=document.createElement('div');m.className='modal';m.id='puModal';
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:440px"><b style="font-size:20px">Undo pickup: ${esc(p.reservation)}</b>
+    <p class="muted" style="margin:4px 0 12px">The ticked pieces go back on the shelf, as if they were never picked up. Shipped pieces go back to "store".</p>
+    ${items.map(i=>`<label class="chk pu"><input type="checkbox" value="${i.k}" checked> <span class="loc">${esc(i.shelf)}</span> <b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''} <span class="muted">· ${i.ship?'shipping':'picked up'}</span></label>`).join('')}
+    <button class="btn main" style="margin-top:12px" onclick="confirmUndoPickup('${id}')">↩ Put back on the shelf</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" onclick="$('puModal').remove()">Cancel</button></div>`;
+  m.onclick=e=>{if(e.target===m)softClose(m)};document.body.appendChild(m);
+}
+async function confirmUndoPickup(id){
+  const idx=[...$('puModal').querySelectorAll('input:checked')].map(x=>+x.value);if(!idx.length)return toast('Tick at least one piece');
+  try{const r=await call('undoPickup',id,idx);$('puModal').remove();
+    toast(`Undone ✓ ${r.back} piece${r.back>1?'s':''} back on the shelf`,5000);refreshView();if($('usModal'))usRun()}
+  catch(e){toast('Could not undo: '+(e.message||e),5000)}}
 async function confirmPickup(id,how){
   const idx=[...$('puModal').querySelectorAll('input:checked')].map(x=>+x.value);if(!idx.length)return toast('Tick at least one piece');
   try{const r=await call('markPickedUp',id,idx,how||'');$('puModal').remove();
@@ -2481,13 +2498,14 @@ async function usRun(){
 }
 function usKey(o){const d=String(o.phone||'').replace(/\D/g,'').slice(-10);return d.length===10?d:String(o.email||'').trim().toLowerCase()||String(o.reservation||'').trim().toLowerCase()}
 function usRender(){
-  const G=new Map(),get=o=>{const k=usKey(o);if(!G.has(k))G.set(k,{name:o.reservation,phone:o.phone,email:o.email,up:[],past:[],shelf:[],visits:new Map()});const g=G.get(k);g.phone=g.phone||o.phone;g.email=g.email||o.email;return g};
+  const G=new Map(),get=o=>{const k=usKey(o);if(!G.has(k))G.set(k,{name:o.reservation,phone:o.phone,email:o.email,up:[],past:[],shelf:[],done:[],visits:new Map()});const g=G.get(k);g.phone=g.phone||o.phone;g.email=g.email||o.email;return g};
   const t=today();
   US.bk.forEach(b=>{if(b.status==='Cancelled'||b.status==='Late cancel')return;const g=get(b);
     if(b.date>=t&&!b.partyId)g.up.push(b);else g.visits.set(b.date+'|'+b.time,{date:b.date,time:b.time,size:b.size})});
   groupParties(US.ci).forEach(p=>{const f=p[0];parties[f.partyId]=p;p.forEach(r=>cache[r.row]=r);const g=get(f);
     g.visits.set(f.date+'|'+f.time,{date:f.date,time:f.time,size:p.length});
-    const s=f.storage;if(s&&!s.pickedUp&&(s.items||[]).some(i=>!i.picked))g.shelf.push(p)});
+    const s=f.storage;if(s&&!s.pickedUp&&(s.items||[]).some(i=>!i.picked))g.shelf.push(p);
+    else if(s&&(s.items||[]).some(i=>i.picked&&Date.now()-new Date(i.picked)<14*864e5))g.done.push(p)});   // picked up in the last 2 weeks: can still be undone
   (US.pp||[]).forEach(o=>{const g=get(o);if(o.visits)g.fh=o});   // saved profiles + FareHarbor history
   const list=[...G.values()].sort((a,b)=>(b.up.length?2:0)+(b.shelf.length?1:0)-((a.up.length?2:0)+(a.shelf.length?1:0)));
   if(!list.length){$('usRes').innerHTML='<p class="muted" style="margin-top:12px">No one found. Try part of the name, the last 4 digits of their phone, or their email.</p>';return}
@@ -2503,7 +2521,11 @@ function usRender(){
         const all=(s.items||[]).length;return `<div class="ush">${left.length} piece${left.length>1?'s':''} on the shelf${all>left.length?` <span class="muted" style="font-weight:500">· ${goneLabel(s.items||[])}</span>`:''} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
         ${(s.items||[]).slice().sort((a,b)=>(a.picked?1:0)-(b.picked?1:0)).map(i=>`<div class="pcs${i.picked?' gone':''}"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}${i.picked?` <span class="muted">· ${i.ship?'moved to shipping':'picked up'}${i.picked&&/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span>`:''}</span></div>`).join('')}
         ${pb?`<div style="font-size:14px;margin:4px 0;color:${pb<t?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(pb))}</b>${pb<t?' · past the deadline':''}</div>`:''}
-        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="printTicket('${f.partyId}')">🧾 Ticket</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button></div>`}).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="printTicket('${f.partyId}')">🧾 Ticket</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button>${all>left.length?`<button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button>`:''}</div>`}).join('')}
+      ${g.done.map(p=>{const f=p[0],s=f.storage,gone=(s.items||[]).filter(i=>i.picked);
+        return `<div class="ush">${esc(doneLabel(s.items||[]).replace('✓ ',''))} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
+        ${gone.map(i=>`<div class="pcs gone"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''} <span class="muted">· ${i.ship?'moved to shipping':'picked up'}${/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span></span></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button></div>`}).join('')}
       ${vis.length?`<div class="ush">Past visits · ${vis.length}</div><div class="muted" style="font-size:14px">${vis.slice(0,4).map(v=>`${esc(sd(v.date))} · ${esc(v.time)} · ${v.size} guest${v.size>1?'s':''}`).join('<br>')}${vis.length>4?`<br>and ${vis.length-4} more`:''}</div>`:''}
       ${g.fh?`<div class="muted" style="font-size:14px;margin-top:6px">On FareHarbor before Nov 9: ${g.fh.visits} visit${g.fh.visits>1?'s':''}${g.fh.last?', last '+esc(sd(g.fh.last)):''}</div>`:''}
       ${!up.length&&!g.shelf.length&&!vis.length&&!g.fh?'<div class="muted" style="font-size:14px;margin-top:6px">No bookings or visits yet.</div>':''}
