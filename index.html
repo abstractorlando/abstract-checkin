@@ -312,7 +312,7 @@
   .gtop{display:flex;justify-content:space-between;gap:10px}.gbal{font-size:24px;color:#1a8f5a}.gcard.empty .gbal{color:#c40056}
   .gtoast{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f6f3fe;border-radius:12px;padding:10px 14px;margin:10px 0}.gtoast span{font-weight:600;color:var(--purp)}.gtoast b{font-size:30px;letter-spacing:3px;color:var(--purp)}
   .guse{margin-top:6px}.gbf{background:#111;color:#fff;border-radius:12px;padding:10px 14px;margin:10px 0 0;font:900 20px Poppins;letter-spacing:1px;text-align:center}.gok{background:#e8f7ef;color:#0b7a3e;border:2px solid #0b7a3e;border-radius:12px;padding:10px 14px;font:900 18px Poppins;letter-spacing:1px;text-align:center}.gok span{display:block;font:600 14px Poppins;letter-spacing:0;color:#14532d;margin-top:2px}.gbf span{display:block;font:700 14px Poppins;letter-spacing:0;color:#ffd84d;margin-top:2px}
-  .tag.GT{background:var(--purp);font-size:10px;vertical-align:middle}.tag.GT.bad{background:#c40056}.tag.GV{background:#6b6878;font-size:10px;vertical-align:middle}
+  .tag.GT{background:var(--purp);font-size:10px;vertical-align:middle}.tag.GT.bad{background:#c40056}.tag.GTX{background:#ecebef!important;color:#6b6878!important;font-size:10px;vertical-align:middle;border:1px dashed #b9b6c3}.tag.GV{background:#6b6878;font-size:10px;vertical-align:middle}
   .tag.GN{background:#fff;color:#c40056;border:1.5px solid #f3b6cf;font-size:10px;vertical-align:middle}.tag.OK{background:#1a8a3a;font-size:10px;vertical-align:middle}
   .tag.NC{background:#e08a00;font-size:10px;vertical-align:middle}.tag.BK{background:#0093ad;font-size:10px;vertical-align:middle}
   .cnote{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1183,12 +1183,16 @@ function askBox(o){return new Promise(res=>{const m=document.createElement('div'
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.a==='3'?'third':b.dataset.a==='1')});document.body.appendChild(m);setTimeout(()=>m.querySelector('[data-a="1"]').focus(),30)})}
 let NSNOW=null;   // guests marked no-show right in the check-in box
 /** Right after check-in: anyone just checked in with a Golden Ticket waiting (even if someone else booked the party) gets a gold pop-up. */
+/* Golden Tickets for a booking, checked against the CLASS date (not today) */
+const mmmd=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()};
+function gtFor(b){const l=(typeof RWT!=='undefined'&&RWT[String(b.phone||'').replace(/\D/g,'').slice(-10)])||[],d=b.date||'';
+  return {ok:l.filter(x=>!x.expires||!d||x.expires>=d),gone:l.filter(x=>x.expires&&d&&x.expires<d)}}
 /* PLUS1 / Golden Ticket bookings: promos can't be combined with a gift card, so concierge asks first */
 const PROMO_BOTH="They can't use PLUS1 and a Golden Ticket together either. One promo per visit.";
 const PROMO_ASK="Ask if anyone is using a promotional gift card today, before they pick projects. Promos can't be combined.";
 function promoOf(b){if(!b)return '';const n=(b.note||'')+' '+(b.staffNote||'');const p=[];
   if(/\bplus\s*-?\s*(1|one)\b/i.test(n))p.push('PLUS1');
-  if(/golden\s*ticket/i.test(n)||(typeof RWT!=='undefined'&&RWT[String(b.phone||'').replace(/\D/g,'').slice(-10)]))p.push('GOLDEN TICKET');
+  if(/golden\s*ticket/i.test(n)||gtFor(b).ok.length)p.push('GOLDEN TICKET');
   return p.join(' + ')}
 function promoNotice(b){const p=promoOf(b);if(!p)return;
   const d=document.createElement('div');d.className='modal';d.style.zIndex=41;
@@ -2688,7 +2692,8 @@ function renderArrivals(){
       :b.fee?`<div class="feeln">${/^Waived/.test(b.fee)?'Fee waived':'✓ Fee charged: '+esc(b.fee.split(' · ')[0])}</div>`
       :feeKind?`<div class="feerow"><span class="tag LATE">FEE NOT DECIDED</span>${fd}</div>`:'';
     const k=encodeURIComponent(b.key);
-    const g=b.guest||{},gtl=RWT[String(b.phone||'').replace(/\D/g,'').slice(-10)],gt=gtl&&!off?` <span class="tag GT">GOLDEN TICKET${gtl.length===1&&gtl[0].own?'':' · '+esc(gtl.map(x=>x.name).join(', '))}</span>`:'';
+    const g=b.guest||{},gtx=gtFor(b),gtn=l=>l.length===1&&l[0].own?'':' · '+esc(l.map(x=>x.name).join(', ')),
+      gt=off?'':(gtx.ok.length?` <span class="tag GT">GOLDEN TICKET${gtn(gtx.ok)}</span>`:'')+(gtx.gone.length?` <span class="tag GTX">GOLDEN TICKET EXPIRED ${mmmd(gtx.gone.map(x=>x.expires).sort().pop())}${gtn(gtx.gone)}</span>`:'');
     // guest history as one quiet line under the name (not pills): "6 past visits · no-showed 3× before".
     // No-show history only matters until they're here, so it drops off once the party is checked in.
     const nsN=(g.noShows||0)-(b.status==='No-show'?1:0),hl=[];
