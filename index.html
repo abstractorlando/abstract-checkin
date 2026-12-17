@@ -1090,12 +1090,14 @@ document.addEventListener('click',e=>{
   if(on&&!inp.value.trim())inp.focus();
 });
 const phoneOf=box=>({phone:box.querySelector('.gph').value.trim(),tag:(box.querySelector('.pt.on')||{dataset:{}}).dataset.tag||''});
-const tenDigits=v=>String(v).replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;
+// US: 10 digits. International: country code + number (Brazil 55 11 98355-6869), 11-15 digits, saved with a "+" so texts reach them
+const intlPh=v=>{const s=String(v).trim(),d=s.replace(/\D/g,'');return (s[0]==='+'&&!/^1\d{10}$/.test(d)&&d.length>=8&&d.length<=15)||(d.length>=11&&d.length<=15&&!/^1\d{10}$/.test(d))};
+const tenDigits=v=>intlPh(v)||String(v).replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;
 function phoneProblem(name,ph,tag){
   const who=name||'this guest';
   if(!ph&&!PHONES_REQUIRED)return '';
   if(!ph)return tag?`Add the number ${who} uses`:`Add ${who}'s phone, or tap UNDER 18 or SHARES #`;
-  if(!tenDigits(ph))return `Check ${who}'s phone number (10 digits)`;
+  if(!tenDigits(ph))return `Check ${who}'s phone number (10 digits, or + country code for other countries)`;
   return ''}
 
 /* ---------- check-in form ---------- */
@@ -3087,7 +3089,7 @@ function toDate(v){
   if(!m){const d=new Date(String(v));return isNaN(d)?null:d}
   let h=+m[4]%12;if(/pm/i.test(m[6]))h+=12;return new Date(+m[3],+m[1]-1,+m[2],h,+m[5]);
 }
-function fmtPhone(v){const d=String(v).replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v).trim()}
+function fmtPhone(v){if(intlPh(v))return '+'+String(v).replace(/\D/g,'');const d=String(v).replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v).trim()}
 /* Reads the Toast "Bookings" report download (CSV or Excel). Column names are matched loosely. */
 async function importFile(inp){
   const f=inp.files[0];inp.value='';if(!f)return;
