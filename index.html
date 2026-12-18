@@ -3324,18 +3324,21 @@ function renderBellCount(){
   $('todayAlert').innerHTML=t.length?`<span>🔔 ${t.length} change${t.length>1?'s':''} for <b>today's</b> classes: ${t.slice(0,2).map(a=>esc(a.name.split(' ')[0])+' '+EV[a.kind][1].replace(' to','')+' '+esc(a.time)).join(', ')}${t.length>2?'…':''}</span><b>See ›</b>`:'';
   $('todayAlert').classList.toggle('hide',!t.length);
 }
+// the corporate team building page uses the party form: its requests say "TEAM EVENT - Company"
+const isTeamReq=a=>a.kind==='party'&&/team event/i.test(a.detail||'');
+const teamDetail=d=>String(d||'').replace(/\s*·?\s*(CORPORATE\s+)?TEAM EVENT\s*-?\s*/i,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'').replace(/(\s*·\s*)+/g,' · ');
 function openBell(){
   const u=new Set(unseen().map(a=>a.at));
   const m=document.createElement('div');m.className='modal';m.id='bellModal';
   m.innerHTML=`<div class="mbox bk" style="max-width:520px"><div class="mhead"><b style="font-size:21px">New activity</b><button class="bkx" onclick="$('bellModal').remove()" aria-label="Close">×</button></div>
     <p class="muted" style="margin:4px 0 10px;font-size:14px">Bookings, changes and party requests from guests. Tap one to open it.</p>
-    ${ACT.length?ACT.map((a,i)=>{const e=EV[a.kind]||['•',a.kind,'Done'];const td=a.date===today();
+    ${ACT.length?ACT.map((a,i)=>{const tm=isTeamReq(a),e=tm?['🤝','sent a team event request','Sent']:(EV[a.kind]||['•',a.kind,'Done']);const td=a.date===today();
       const day=a.date?(new Date(a.date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})):'';
-      const cls=a.kind==='party'?`${day?'for '+day:'Date not set'}${a.size?' · '+esc(a.size)+' kids':''}${a.detail?' · '+esc(a.detail):''}`
+      const cls=a.kind==='party'?`${day?'for '+day:'Date not set'}${a.size?' · '+esc(a.size)+(tm?' guests':' kids'):''}${a.detail?' · '+esc(tm?teamDetail(a.detail):a.detail):''}`
         :`${day}${a.time?' · '+esc(a.time):''}${a.size?' · party of '+esc(a.size):''}`;
       const was=a.kind==='moved'&&a.detail?esc(a.detail):a.kind==='changed'&&a.detail?'party of '+esc(String(a.detail).replace(/\D+/g,'')):'';
       return `<button class="ev${u.has(a.at)?' new':''}" onclick="goActivity(${i})"><i>${e[0]}</i><span class="evb"><b>${esc(a.name)}</b> ${e[1]}
-        <span class="evl"><em>${a.kind==='party'?'Party':'Class'}</em>${cls}${td&&a.kind!=='party'?' <span class="tday">TODAY</span>':''}</span>
+        <span class="evl"><em>${tm?'Team':a.kind==='party'?'Party':'Class'}</em>${cls}${td&&a.kind!=='party'?' <span class="tday">TODAY</span>':''}</span>
         ${was?`<span class="evl"><em>Was</em>${was}</span>`:''}
         <span class="evt">🕒 ${e[2]} ${new Date(a.at).toDateString()===new Date().toDateString()?'today at '+new Date(a.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):exactTime(a.at).replace(/, (\d)/,' at $1')}</span></span></button>`}).join('')
       :'<p class="muted">Nothing yet. New bookings will show up here.</p>'}
@@ -3345,6 +3348,7 @@ function openBell(){
 }
 async function goActivity(i){
   const a=ACT[i];$('bellModal').remove();
+  if(isTeamReq(a)){toast(`Team event request from ${a.name} · ${teamDetail(a.detail)}. Details are in your email and the "Party Requests" tab.`,8000);return}
   if(a.kind==='party'){toast(`Party request from ${a.name}${a.detail?' · '+a.detail:''}. Details are in your email and the "Party Requests" tab.`,8000);return}
   show('new');SLOT='';setArrDay(a.date);
   for(let t=0;t<20;t++){await new Promise(r=>setTimeout(r,250));const b=arrivals.find(x=>x.key===a.key);if(b&&b.date===a.date){viewBooking(b.row);return}}
