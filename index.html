@@ -2671,7 +2671,8 @@ function renderArrivals(){
   // a class roster shows everyone booked in it: still-to-arrive first, checked in / past underneath (dimmed)
   const list=searching?all:all.slice().sort((a,b)=>tMin(a.time)-tMin(b.time)||(done(a)?1:0)-(done(b)?1:0));
   if(searching&&!SR.length){$('arrivals').innerHTML=SQ?`<p class="muted">No bookings found for “${esc($('bkFilter').value.trim())}” on any day.</p>`:'<p class="muted">Searching all days…</p>';return}
-  if(!searching&&!arrivals.length){$('arrivals').innerHTML='<p class="muted">No bookings for this day yet. New bookings show up here on their own. For walk-ins or phone bookings, tap <b>+ Add booking</b>.</p>';return}
+  const emptyMsg=!searching&&!arrivals.length?'<p class="muted">No bookings for this day yet. New bookings show up here on their own. For walk-ins or phone bookings, tap <b>+ Add booking</b>.</p>':'';
+  if(emptyMsg&&!(SCH&&SCH.date===$('dt').value)){$('arrivals').innerHTML=emptyMsg;return}   // empty day: still show the day's classes, spots and private link once the schedule is in
   const ckd=t=>arrivals.filter(b=>b.time===t&&b.partyId).reduce((s,b)=>s+(b.checked||b.size),0);
   const _rows=list.map(b=>{
     const off=!live(b);
@@ -2706,7 +2707,7 @@ function renderArrivals(){
         const tools='';
     return `${head}<div class="arrw"><button class="arr${(b.partyId&&!part(b))||off?' in':''}${picked&&picked.row===b.row?' sel':''}" onclick="viewBooking(${b.row})">
     <span class="t">${searching?`<small style="display:block;font-size:12px;color:var(--muted)">${b.date===today()?'Today':niceDate(b.date)}</small>${esc(b.time)}`:''}<span class="szp"><b>${b.size}</b>${b.size===1?'guest':'guests'}</span></span><span class="nm">${b.partyId?'✓ ':''}${esc(b.reservation)}${tag}${namesTag}${wine}${st}${gt}${hist}${ns}${dep}${promo}${snote}${gnote}${b.note?`<span class="gcom">💬 <b>Guest wrote:</b> “${esc(b.note)}”</span>`:''}</span></button>${tools}${act}</div>`});
-  $('arrivals').innerHTML=(searching?_rows.join(''):dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT&&canPriv()?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
+  $('arrivals').innerHTML=(searching?_rows.join(''):emptyMsg+dayTools()+classBlocks(list,_rows,cnt,ckd)+(SCH&&SCH.date===$('dt').value&&SCH.date>=today()&&!SLOT&&canPriv()?`<div class="mpriv">${privHtml(SCH)}</div>`:''))+
     ''||'<p class="muted">No match.</p>';
   if(!searching){const cx=arrivals.filter(b=>isCx(b)&&(!SLOT||b.time===SLOT)).sort((a,b)=>tMin(a.time)-tMin(b.time));
     if(cx.length)$('arrivals').insertAdjacentHTML('beforeend',`<details class="cxl"><summary>Cancelled for this day (${cx.length})</summary>${cx.map(b=>{const [who,at]=(b.cancelBy||'').split('|');
