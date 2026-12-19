@@ -3343,17 +3343,58 @@ function openBell(){
         ${was?`<span class="evl"><em>Was</em>${was}</span>`:''}
         <span class="evt">🕒 ${e[2]} ${new Date(a.at).toDateString()===new Date().toDateString()?'today at '+new Date(a.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):exactTime(a.at).replace(/, (\d)/,' at $1')}</span></span></button>`}).join('')
       :'<p class="muted">Nothing yet. New bookings will show up here.</p>'}
-    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="$('bellModal').remove()">Close</button></div>`;
+    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="$('bellModal').remove();addLead()">+ Add a lead (call, DM or walk-in)</button>
+    <button class="btn ghost" style="width:100%;margin-top:10px" onclick="$('bellModal').remove()">Close</button></div>`;
   m.onclick=e=>{if(e.target===m)softClose(m)};document.body.appendChild(m);
   if(ACT.length){ACT_SEEN=ACT[0].at;try{localStorage.setItem('abs_seen',ACT_SEEN)}catch(e){};renderBellCount()}
 }
 async function goActivity(i){
   const a=ACT[i];$('bellModal').remove();
+  if(a.kind==='party'&&/^L[0-9a-f]{10}$/.test(a.key||'')){openLead(a.key);return}
   if(isTeamReq(a)){toast(`Team event request from ${a.name} · ${teamDetail(a.detail)}. Details are in your email and the "Party Requests" tab.`,8000);return}
   if(a.kind==='party'){toast(`Party request from ${a.name}${a.detail?' · '+a.detail:''}. Details are in your email and the "Party Requests" tab.`,8000);return}
   show('new');SLOT='';setArrDay(a.date);
   for(let t=0;t<20;t++){await new Promise(r=>setTimeout(r,250));const b=arrivals.find(x=>x.key===a.key);if(b&&b.date===a.date){viewBooking(b.row);return}}
 }
+/* ---------- leads: party + team requests (Leads.gs). Speed to lead fills in by itself from Quo texts and emails. ---------- */
+const LEAD_ST={New:'Not answered yet',Responded:'Answered',Quoted:'Quoted',Booked:'Booked',Lost:'Lost',Spam:'Sales pitch',Test:'Test'};
+function fmtMins(m){if(m==null)return '';if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' hr'+(r?' '+r+' min':'')}
+async function openLead(id){
+  document.querySelectorAll('#leadModal').forEach(x=>x.remove());
+  let L;try{L=await call('getLead',id)}catch(e){toast(e.message||'Could not open this request');return}
+  const m=document.createElement('div');m.className='modal';m.id='leadModal';m.style.zIndex=45;
+  const team=L.source==='corporate',got=new Date(L.received),tel=String(L.phone||'').replace(/[^\d+]/g,'');
+  const ans=L.firstAt?`Answered ${fmtMins(L.minutes)} after it came in (business hours)${L.by?' · '+esc(L.by):''}`:'Not answered yet';
+  m.innerHTML=`<div class="mbox bk" style="max-width:480px"><div class="mhead"><b style="font-size:21px">${team?'🤝 Team event':'🎈 Kids party'} request</b><button class="bkx" onclick="$('leadModal').remove()" aria-label="Close">×</button></div>
+    <p style="font-size:19px;font-weight:700;margin:6px 0 2px">${esc(L.name)}</p>
+    <p class="muted" style="margin:0 0 10px;font-size:15px">${/^\d{4}-\d\d-\d\d$/.test(L.date)?'For '+niceDate(L.date):L.date?'For '+esc(L.date):'Date not set'}${L.group!==''?' · '+L.group+(team?'+ guests':' kids'):''} · came in ${isNaN(got)?'':exactTime(L.received)}</p>
+    ${tel?`<p style="margin:0 0 4px"><a href="sms:${esc(tel)}" style="font-weight:700">Text ${esc(L.phone)}</a></p>`:''}${L.email?`<p style="margin:0 0 10px"><a href="mailto:${esc(L.email)}">${esc(L.email)}</a></p>`:''}
+    <p style="margin:10px 0;padding:10px 12px;border-radius:12px;background:${L.firstAt?'#e9f6ec':'#fff4e5'};font-weight:600">${L.status==='Spam'||L.status==='Test'?LEAD_ST[L.status]:ans}</p>
+    ${!L.firstAt&&L.status!=='Spam'&&L.status!=='Test'?`<p class="muted" style="font-size:13px;margin:0 0 8px">Texts from Quo and emails count by themselves. Answered another way?</p><button class="btn" style="width:100%" onclick="leadResponded('${L.leadId}')">I called them · mark answered</button>`:''}
+    ${OWN()?`<div style="margin-top:14px"><label style="font-weight:700;font-size:14px">Quoted price <span class="muted" style="font-weight:400">(a quote, not money collected)</span></label>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="leadQ" inputmode="decimal" placeholder="$" value="${L.quote!=null?L.quote:''}" style="flex:1"><button class="btn" onclick="leadQuote('${L.leadId}')">Save</button></div></div>`:''}
+    <p style="margin:14px 0 6px;font-weight:700;font-size:14px">Status: ${esc(LEAD_ST[L.status]||L.status)}</p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="leadStatus('${L.leadId}','Booked')">Booked</button><button class="btn ghost" style="flex:1" onclick="leadStatus('${L.leadId}','Lost')">Didn't book</button></div>
+    <button class="btn ghost" style="width:100%;margin-top:10px" onclick="$('leadModal').remove()">Close</button></div>`;
+  document.body.appendChild(m);
+}
+async function leadResponded(id){try{const r=await call('markLeadResponded',id,'Call');toast(r.already?'Already answered':'Marked answered · '+fmtMins(r.minutes));openLead(id)}catch(e){toast(e.message||'Could not save')}}
+async function leadQuote(id){const v=$('leadQ').value.trim();if(!v){toast('Add the quoted price');return}try{await call('setLeadQuote',id,v,'');toast('Quote saved');openLead(id)}catch(e){toast(e.message||'Could not save')}}
+async function leadStatus(id,st){try{await call('setLeadStatus',id,st);toast(st==='Booked'?'Marked booked':'Marked didn\'t book');openLead(id)}catch(e){toast(e.message||'Could not save')}}
+function addLead(){
+  document.querySelectorAll('#leadAdd').forEach(x=>x.remove());
+  const m=document.createElement('div');m.className='modal';m.id='leadAdd';m.style.zIndex=45;
+  m.innerHTML=`<div class="mbox bk" style="max-width:460px"><div class="mhead"><b style="font-size:21px">Add a lead</b><button class="bkx" onclick="$('leadAdd').remove()" aria-label="Close">×</button></div>
+    <p class="muted" style="margin:4px 0 12px;font-size:14px">For a party or team event someone asked about by phone, Instagram or in person.</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="laK" style="flex:1" onclick="laSrc('kids')">🎈 Kids party</button><button class="btn ghost" id="laC" style="flex:1" onclick="laSrc('corporate')">🤝 Team event</button></div>
+    <input id="laN" placeholder="Name" style="width:100%;margin-bottom:8px"><input id="laP" inputmode="tel" placeholder="Phone" style="width:100%;margin-bottom:8px">
+    <input id="laS" inputmode="numeric" placeholder="How many people" style="width:100%;margin-bottom:8px"><input id="laT" placeholder="Note (optional)" style="width:100%">
+    <button class="btn" style="width:100%;margin-top:12px" onclick="saveLeadAdd()">Save lead</button></div>`;
+  m.dataset.src='kids';document.body.appendChild(m);setTimeout(()=>$('laN').focus(),50);
+}
+function laSrc(s){$('leadAdd').dataset.src=s;$('laK').className='btn'+(s==='kids'?'':' ghost');$('laC').className='btn'+(s==='corporate'?'':' ghost')}
+async function saveLeadAdd(){const n=$('laN').value.trim();if(!n){toast('Add their name');return}
+  try{await call('addManualLead',{name:n,phone:$('laP').value,size:$('laS').value,notes:$('laT').value,source:$('leadAdd').dataset.src});$('leadAdd').remove();toast('Lead saved')}catch(e){toast(e.message||'Could not save')}}
 setInterval(pollActivity,60000);setInterval(()=>{if(!document.hidden)loadFees()},300000);setTimeout(()=>{pollActivity();loadFees();loadMe();loadProjects()},1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollActivity()});
 resetForm();
