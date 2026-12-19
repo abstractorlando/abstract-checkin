@@ -398,7 +398,7 @@ function startHold(until){
 /* ---------- screen 1: group size first, then a calendar, then times that fit ---------- */
 function spotsLeft(){const d=AV&&AV.days.find(x=>x.date===sel.date),t=d&&d.times.find(x=>x.time===sel.time);return t?t.left:0}
 const BIG=12;   // more than this: text us
-function maxSize(){let m=0;(AV?AV.days:[]).forEach(d=>d.times.forEach(t=>m=Math.max(m,t.left)));m=Math.max(1,Math.min(BIG,m));return GF?Math.min(6,m):m}
+function maxSize(){let m=0;(AV?AV.days:[]).forEach(d=>d.times.forEach(t=>m=Math.max(m,t.left)));m=Math.max(1,Math.min(AV&&AV.private?999:BIG,m));return GF?Math.min(6,m):m}
 const fits=d=>d&&d.times.some(t=>t.left>=size);
 function setSize(n){
   const max=maxSize();size=Math.max(1,Math.min(max,n));$('size').textContent=size;$('sizeNote').textContent=size>1?'artists':'artist';
@@ -412,7 +412,7 @@ $('minus').onclick=()=>setSize(size-1);
 $('plus').onclick=()=>{if(size<maxSize())return setSize(size+1);showBig()};
 /* tapping + past the biggest group we can book online: tell them what to do instead */
 function showBig(){const max=maxSize(),b=$('bigParty');
-  b.innerHTML=(max>=BIG?`<b>More than ${BIG} artists?</b> We'd love to host your group! Text us and we'll find the perfect time and set everything up for you.`
+  b.innerHTML=(max>=BIG&&!(AV&&AV.private)?`<b>More than ${BIG} artists?</b> We'd love to host your group! Text us and we'll find the perfect time and set everything up for you.`
     :`<b>${max} is the most we can book online right now.</b> Coming with more? Text us and we'll do our best to fit your whole group.`)+
     `<a class="go" href="sms:+16893488239">Text us at (689) 348-8239</a>`;
   b.classList.remove('hide');b.scrollIntoView({behavior:'smooth',block:'nearest'})}
