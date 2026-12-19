@@ -2613,6 +2613,8 @@ function classBlocks(list,rows,cnt,ckd){
   const day=$('dt').value,isToday=day===today(),nowM=new Date().getHours()*60+new Date().getMinutes();
   const caps={};((DSUM&&DSUM.date===day&&DSUM.classes)||[]).forEach(c=>caps[c.time]=c);
   const sch=SCH&&SCH.date===day?SCH:null;if(sch)(sch.classes||[]).forEach(c=>caps[c.time]=Object.assign({},caps[c.time]||{},c,{sched:1}));
+  // private link times: show as private (hidden from the booking page) with the private spots, not as a public class
+  if(sch)(sch.privates||[]).forEach(p=>caps[p.time]={time:p.time,cap:p.cap,booked:p.booked,private:'Private'+(p.name?' · '+p.name:'')});
   const grp={};list.forEach((b,i)=>(grp[b.time]=grp[b.time]||[]).push(rows[i]));
   // on a closed day (e.g. a private event on a day we're normally closed) only show times that have bookings
   const dayShut=!!(sch&&!sch.dayOpen);
