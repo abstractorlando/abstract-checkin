@@ -3364,13 +3364,13 @@ async function openLead(id){
   let L;try{L=await call('getLead',id)}catch(e){toast(e.message||'Could not open this request');return}
   const m=document.createElement('div');m.className='modal';m.id='leadModal';m.style.zIndex=45;
   const team=L.source==='corporate',got=new Date(L.received),tel=String(L.phone||'').replace(/[^\d+]/g,'');
-  const ans=L.firstAt?`Answered ${fmtMins(L.minutes)} after it came in (business hours)${L.by?' · '+esc(L.by):''}`:'Not answered yet';
+  const ans=L.firstAt?`Answered ${fmtMins(L.minutes)} after it came in (business hours)${L.by?' · '+esc(L.by):''}`:/^Added by/.test(L.by)?esc(L.by)+' (call, DM or walk-in)':'Not answered yet';
   m.innerHTML=`<div class="mbox bk" style="max-width:480px"><div class="mhead"><b style="font-size:21px">${team?'🤝 Team event':'🎈 Kids party'} request</b><button class="bkx" onclick="$('leadModal').remove()" aria-label="Close">×</button></div>
     <p style="font-size:19px;font-weight:700;margin:6px 0 2px">${esc(L.name)}</p>
     <p class="muted" style="margin:0 0 10px;font-size:15px">${/^\d{4}-\d\d-\d\d$/.test(L.date)?'For '+niceDate(L.date):L.date?'For '+esc(L.date):'Date not set'}${L.group!==''?' · '+L.group+(team?'+ guests':' kids'):''} · came in ${isNaN(got)?'':exactTime(L.received)}</p>
     ${tel?`<p style="margin:0 0 4px"><a href="sms:${esc(tel)}" style="font-weight:700">Text ${esc(L.phone)}</a></p>`:''}${L.email?`<p style="margin:0 0 10px"><a href="mailto:${esc(L.email)}">${esc(L.email)}</a></p>`:''}
     <p style="margin:10px 0;padding:10px 12px;border-radius:12px;background:${L.firstAt?'#e9f6ec':'#fff4e5'};font-weight:600">${L.status==='Spam'||L.status==='Test'?LEAD_ST[L.status]:ans}</p>
-    ${!L.firstAt&&L.status!=='Spam'&&L.status!=='Test'?`<p class="muted" style="font-size:13px;margin:0 0 8px">Texts from Quo and emails count by themselves. Answered another way?</p><button class="btn" style="width:100%" onclick="leadResponded('${L.leadId}')">I called them · mark answered</button>`:''}
+    ${!L.firstAt&&!/^Added by/.test(L.by)&&L.status!=='Spam'&&L.status!=='Test'?`<p class="muted" style="font-size:13px;margin:0 0 8px">Texts from Quo and emails count by themselves. Answered another way?</p><button class="btn" style="width:100%" onclick="leadResponded('${L.leadId}')">I called them · mark answered</button>`:''}
     ${OWN()?`<div style="margin-top:14px"><label style="font-weight:700;font-size:14px">Quoted price <span class="muted" style="font-weight:400">(a quote, not money collected)</span></label>
       <div style="display:flex;gap:8px;margin-top:6px"><input id="leadQ" inputmode="decimal" placeholder="$" value="${L.quote!=null?L.quote:''}" style="flex:1"><button class="btn" onclick="leadQuote('${L.leadId}')">Save</button></div></div>`:''}
     <p style="margin:14px 0 6px;font-weight:700;font-size:14px">Status: ${esc(LEAD_ST[L.status]||L.status)}</p>
