@@ -3370,7 +3370,7 @@ async function openLead(id){
     <p class="muted" style="margin:0 0 10px;font-size:15px">${/^\d{4}-\d\d-\d\d$/.test(L.date)?'For '+niceDate(L.date):L.date?'For '+esc(L.date):'Date not set'}${L.group!==''?' · '+L.group+(team?'+ guests':' kids'):''} · came in ${isNaN(got)?'':exactTime(L.received)}</p>
     ${tel?`<p style="margin:0 0 4px"><a href="sms:${esc(tel)}" style="font-weight:700">Text ${esc(L.phone)}</a></p>`:''}${L.email?`<p style="margin:0 0 10px"><a href="mailto:${esc(L.email)}">${esc(L.email)}</a></p>`:''}
     <p style="margin:10px 0;padding:10px 12px;border-radius:12px;background:${L.firstAt?'#e9f6ec':'#fff4e5'};font-weight:600">${L.status==='Spam'||L.status==='Test'?LEAD_ST[L.status]:ans}</p>
-    ${!L.firstAt&&!/^Added by/.test(L.by)&&L.status!=='Spam'&&L.status!=='Test'?`<p class="muted" style="font-size:13px;margin:0 0 8px">Texts from Quo and emails count by themselves. Answered another way?</p><button class="btn" style="width:100%" onclick="leadResponded('${L.leadId}')">I called them · mark answered</button>`:''}
+    ${!L.firstAt&&!/^Added by/.test(L.by)&&L.status!=='Spam'&&L.status!=='Test'?`<p class="muted" style="font-size:13px;margin:0 0 8px">Quo texts count by themselves. Answered by call, another email or DM?</p><button class="btn" style="width:100%" onclick="leadResponded('${L.leadId}')">I answered them · mark answered</button>`:''}
     ${OWN()?`<div style="margin-top:14px"><label style="font-weight:700;font-size:14px">Quoted price <span class="muted" style="font-weight:400">(a quote, not money collected)</span></label>
       <div style="display:flex;gap:8px;margin-top:6px"><input id="leadQ" inputmode="decimal" placeholder="$" value="${L.quote!=null?L.quote:''}" style="flex:1"><button class="btn" onclick="leadQuote('${L.leadId}')">Save</button></div></div>`:''}
     <p style="margin:14px 0 6px;font-weight:700;font-size:14px">Status: ${esc(LEAD_ST[L.status]||L.status)}</p>
@@ -3378,7 +3378,7 @@ async function openLead(id){
     <button class="btn ghost" style="width:100%;margin-top:10px" onclick="$('leadModal').remove()">Close</button></div>`;
   document.body.appendChild(m);
 }
-async function leadResponded(id){try{const r=await call('markLeadResponded',id,'Call');toast(r.already?'Already answered':'Marked answered · '+fmtMins(r.minutes));openLead(id)}catch(e){toast(e.message||'Could not save')}}
+async function leadResponded(id){try{const r=await call('markLeadResponded',id,'Staff');toast(r.already?'Already answered':'Marked answered · '+fmtMins(r.minutes));openLead(id)}catch(e){toast(e.message||'Could not save')}}
 async function leadQuote(id){const v=$('leadQ').value.trim();if(!v){toast('Add the quoted price');return}try{await call('setLeadQuote',id,v,'');toast('Quote saved');openLead(id)}catch(e){toast(e.message||'Could not save')}}
 async function leadStatus(id,st){try{await call('setLeadStatus',id,st);toast(st==='Booked'?'Marked booked':'Marked didn\'t book');openLead(id)}catch(e){toast(e.message||'Could not save')}}
 function addLead(){
