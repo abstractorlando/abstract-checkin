@@ -3387,14 +3387,14 @@ function addLead(){
   m.innerHTML=`<div class="mbox bk" style="max-width:460px"><div class="mhead"><b style="font-size:21px">Add a lead</b><button class="bkx" onclick="$('leadAdd').remove()" aria-label="Close">×</button></div>
     <p class="muted" style="margin:4px 0 12px;font-size:14px">For a party or team event someone asked about by phone, Instagram or in person.</p>
     <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="laK" style="flex:1" onclick="laSrc('kids')">🎈 Kids party</button><button class="btn ghost" id="laC" style="flex:1" onclick="laSrc('corporate')">🤝 Team event</button></div>
-    <input id="laN" placeholder="Name" style="width:100%;margin-bottom:8px"><input id="laP" inputmode="tel" placeholder="Phone" style="width:100%;margin-bottom:8px">
+    <input id="laN" placeholder="Name" style="width:100%;margin-bottom:8px"><input id="laP" inputmode="tel" placeholder="Phone" style="width:100%;margin-bottom:8px"><input id="laE" type="email" inputmode="email" autocomplete="off" placeholder="Email" style="width:100%;margin-bottom:8px">
     <input id="laS" inputmode="numeric" placeholder="How many people" style="width:100%;margin-bottom:8px"><input id="laT" placeholder="Note (optional)" style="width:100%">
     <button class="btn" style="width:100%;margin-top:12px" onclick="saveLeadAdd()">Save lead</button></div>`;
   m.dataset.src='kids';document.body.appendChild(m);setTimeout(()=>$('laN').focus(),50);
 }
 function laSrc(s){$('leadAdd').dataset.src=s;$('laK').className='btn'+(s==='kids'?'':' ghost');$('laC').className='btn'+(s==='corporate'?'':' ghost')}
 async function saveLeadAdd(){const n=$('laN').value.trim();if(!n){toast('Add their name');return}
-  try{await call('addManualLead',{name:n,phone:$('laP').value,size:$('laS').value,notes:$('laT').value,source:$('leadAdd').dataset.src});$('leadAdd').remove();toast('Lead saved')}catch(e){toast(e.message||'Could not save')}}
+  try{await call('addManualLead',{name:n,phone:$('laP').value,email:$('laE').value.trim(),size:$('laS').value,notes:$('laT').value,source:$('leadAdd').dataset.src});$('leadAdd').remove();toast('Lead saved')}catch(e){toast(e.message||'Could not save')}}
 setInterval(pollActivity,60000);setInterval(()=>{if(!document.hidden)loadFees()},300000);setTimeout(()=>{pollActivity();loadFees();loadMe();loadProjects()},1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollActivity()});
 resetForm();
