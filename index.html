@@ -2659,7 +2659,8 @@ function renderArrivals(){
   const isToday=$('dt').value===today(),now=new Date(),nowM=now.getHours()*60+now.getMinutes();
   // a class drops off the list once checked in, or 2 hours after it started (no-show)
   const isPast=b=>b.date<today()||(isToday&&tMin(b.time)+120<nowM);
-  const live=b=>b.status==='Confirmed'||b.status==='Needs card';
+  const gone=b=>b.status==='Needs card'&&cardLate(b);   // card never added in time: spot already released, treat as cancelled
+  const live=b=>b.status==='Confirmed'||(b.status==='Needs card'&&!gone(b));
   const part=b=>b.partyId&&(b.checked||b.size)+(b.nsGuests||0)<b.size;
   const done=b=>(b.partyId&&!part(b))||!live(b)||b.date<today();
   const slotTimes=[...new Set(arrivals.filter(b=>live(b)||b.partyId||b.status==='No-show').map(b=>b.time))].sort((a,b)=>tMin(a)-tMin(b));
@@ -2667,7 +2668,7 @@ function renderArrivals(){
   const cnt=t=>arrivals.filter(b=>b.time===t&&(live(b)||b.partyId||b.status==='No-show')).reduce((s,b)=>s+b.size,0);   // booked = everyone not cancelled
   $('slotChips').innerHTML=searching||!SLOT?'':slotTimes.length>1?[`<button class="chip${!SLOT?' on':''}" onclick="SLOT='';renderArrivals()">All times · ${slotTimes.reduce((s,t)=>s+cnt(t),0)} booked</button>`]
     .concat(slotTimes.map(t=>`<button class="chip${SLOT===t?' on':''}" onclick="SLOT='${t}';renderArrivals()">${t}</button>`)).join(''):'';
-  const isCx=b=>b.status==='Cancelled'||b.status==='Late cancel';
+  const isCx=b=>b.status==='Cancelled'||b.status==='Late cancel'||gone(b);
   const all=searching?SR:arrivals.filter(b=>(!SLOT||b.time===SLOT)&&!isCx(b)).sort((a,b)=>tMin(a.time)-tMin(b.time));
   const hidden=searching?[]:all.filter(done);
   // a class roster shows everyone booked in it: still-to-arrive first, checked in / past underneath (dimmed)
@@ -2692,7 +2693,7 @@ function renderArrivals(){
     const fd=`<button class="btn ghost small feebtn" onclick="feeDecision({bookingId:'${b.bookingId}',reservation:'${esc(b.reservation).replace(/'/g,'&#39;')}',date:'${b.date}',time:'${b.time}',size:${b.size},kind:'${feeKind}'})">Decide the fee</button>`;
     const due=/^DUE\|/.test(b.fee||'')?b.fee.split('|'):null;
     const act=!b.card?'':due?`<div class="feerow"><span class="tag LATE">$${due[1]} DECLINED</span><span class="muted" style="font-size:13px">${+due[2]<=3?'Retrying automatically':'Still unpaid after 4 tries'} · they can't book again until it's paid</span>${fb('Try again now',due[1])}${fb('Waive','0',' waive')}</div>`
-      :b.fee?`<div class="feeln">${/^Waived/.test(b.fee)?'Fee waived':'✓ Fee charged: '+esc(b.fee.split(' · ')[0])}</div>`
+      :b.fee?`<div class="feeln">${/^Waived/.test(b.fee)?'Fee waived':/^Refunded/.test(b.fee)?'Fee '+esc(b.fee.split(' · ')[0].toLowerCase()):'✓ Fee charged: '+esc(b.fee.split(' · ')[0])}</div>`
       :feeKind?`<div class="feerow"><span class="tag LATE">FEE NOT DECIDED</span>${fd}</div>`:'';
     const k=encodeURIComponent(b.key);
     const g=b.guest||{},gtx=gtFor(b),gtn=l=>l.length===1&&l[0].own?'':' · '+esc(l.map(x=>x.name).join(', ')),
@@ -2713,7 +2714,7 @@ function renderArrivals(){
     ''||'<p class="muted">No match.</p>';
   if(!searching){const cx=arrivals.filter(b=>isCx(b)&&(!SLOT||b.time===SLOT)).sort((a,b)=>tMin(a.time)-tMin(b.time));
     if(cx.length)$('arrivals').insertAdjacentHTML('beforeend',`<details class="cxl"><summary>Cancelled for this day (${cx.length})</summary>${cx.map(b=>{const [who,at]=(b.cancelBy||'').split('|');
-      return `<button class="cxr" onclick="viewBooking(${b.row})"><span><b>${esc(b.reservation)}</b> · ${esc(b.time)} class · party of ${b.size}<br><small>${b.status==='Late cancel'?'<span class="tag LATE">LATE CANCEL</span> ':''}${who?'Cancelled by '+esc(who==='Guest online'?'the guest online':who)+(at?' on '+exactTime(at).replace(/, (\d)/,' at $1'):''):'Cancelled (before we tracked who and when)'}${b.status==='Late cancel'?(b.fee?' · '+(/^Waived/.test(b.fee)?'fee waived':'fee charged'):' · fee not decided'):''}</small></span></button>`}).join('')}</details>`)}
+      return `<button class="cxr" onclick="viewBooking(${b.row})"><span><b>${esc(b.reservation)}</b> · ${esc(b.time)} class · party of ${b.size}<br><small>${b.status==='Late cancel'?'<span class="tag LATE">LATE CANCEL</span> ':''}${gone(b)?'No card added in time · spot released':who?'Cancelled by '+esc(who==='Guest online'?'the guest online':who)+(at?' on '+exactTime(at).replace(/, (\d)/,' at $1'):''):'Cancelled (before we tracked who and when)'}${b.status==='Late cancel'?(b.fee?' · '+(/^Waived/.test(b.fee)?'fee waived':'fee charged'):' · fee not decided'):''}</small></span></button>`}).join('')}</details>`)}
   if(searching)$('arrivals').insertAdjacentHTML('afterbegin',`<p class="muted" style="margin:0 0 8px;font-size:14px">${SR.length} booking${SR.length>1?'s':''} on any day · upcoming first${SR.length>=30?' · showing the first 30':''}</p>`);
 }
 let BGB=[];
@@ -2919,6 +2920,14 @@ async function openParty(id,date){
 function closeBk(){const m=$('bkModal');if(m)m.remove()}
 function stopPick(){resetForm();renderArrivals()}
 function fmtWhen(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+/* owners: refund a fee that was charged (one button per charge) */
+function refundBtns(b){if(!(ME&&ME.owner)||!b.bookingId)return'';
+  const list=[b.fee||''].concat(String(b.guestFee||'').split(' | ')).filter(f=>/pi_\w+/.test(f)&&!/^Refunded/.test(f));
+  return list.map(f=>{const pi=/pi_\w+/.exec(f)[0],amt=(/\$([\d.]+)/.exec(f)||[])[1]||'';
+    return `<button class="btn ghost small" style="margin:8px 8px 0 0" onclick="refundFee('${b.bookingId}','${pi}','${amt}',${b.row})">Refund $${amt} fee</button>`}).join('')}
+async function refundFee(id,pi,amt,row){
+  const ok=await askChoice('Refund the $'+amt+' fee?','It goes back to the card they saved. Their bank usually shows it in 5–10 days.',[{label:'Refund $'+amt,value:1,main:1},{label:'Keep it',value:0}]);if(!ok)return;
+  try{const r=await call('refundFee',id,pi);toast('Refunded $'+(r.refunded||amt)+' ✓',5000);closeBk();await loadArrivals();try{viewBooking(row)}catch(e){}}catch(e){alert(e.message||e)}}
 function viewBooking(row){
   const b=bookingByRow(row);if(!b)return;closeBk();
   const k=encodeURIComponent(b.key),g=b.guest||{},needCard=b.status==='Needs card',active=(b.status==='Confirmed'||needCard)&&!b.partyId;
@@ -2935,7 +2944,7 @@ function viewBooking(row){
       +F('Already paid',depText(b)?`<b>${esc(depText(b))}</b>`:''))
     +card('Contact',F('Phone',ph)+F('Email',b.email?`<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`:'—')+(!b.partyId&&b.status!=='Cancelled'?`<button class="btn ghost small" style="margin-top:10px" onclick="editParty('${k}')">Edit phone or email</button>`:''))
     +card('Notes for this booking',F('From the guest',b.note?`“${esc(b.note)}”`:'')+F('Team note',b.staffNote?'📝 '+esc(b.staffNote):''))
-    +card('Payment',F('Card',b.card?'Saved for no-show protection':needCard?'Not saved yet':'')+F('Late change fees',b.guestFee?b.guestFee.split(' | ').map(f=>esc(f.replace(/ · pi_\w+/,''))).join('<br>'):''))
+    +card('Payment',F('Card',b.card?'Saved for no-show protection':needCard?'Not saved yet':'')+F(b.status==='No-show'?'No-show fee':'Late-cancel fee',b.fee&&!/^DUE/.test(b.fee)?esc(String(b.fee).split(' · pi_')[0]):/^DUE/.test(b.fee||'')?'Card declined, retrying':'')+F('Late change fees',b.guestFee?b.guestFee.split(' | ').map(f=>esc(f.split(' · pi_')[0])).join('<br>'):'')+refundBtns(b))
     +card('Guest profile',F('History',`${g.visits?g.visits+' past visit'+(g.visits>1?'s':''):'First visit'}${g.noShows?` · ${g.noShows} no-show${g.noShows>1?'s':''}`:''}`)
       +F('Colors / palette',g.colors?'🎨 '+esc(g.colors):'')+F('Profile notes',g.notes?'💜 '+esc(g.notes):'')
       +`<button class="btn ghost small" style="margin-top:4px" onclick="closeBk();openGuest('${k}')">Open guest profile</button>`,'gp');
