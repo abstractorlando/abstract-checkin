@@ -414,6 +414,7 @@
   .ne{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
   .loc{display:inline-block;background:var(--purp);color:#fff;font-weight:800;font-size:18px;padding:4px 12px;border-radius:10px;letter-spacing:.5px}
   .st{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .pctot{font-size:17px;font-weight:800;color:var(--ink);margin-top:2px}.pjall{font-size:16px}
   .sf{margin-top:10px;padding:12px;border:2px solid var(--teal);border-radius:12px;display:grid;gap:10px}
   .sf .r3{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}
   .chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
@@ -1507,7 +1508,7 @@ function storageLine(p){
   const s=p[0].storage,id=p[0].partyId;if(s&&s.pickupBy)s.pickupBy=ymdOf(s.pickupBy);
   if(!s)return `<div class="st"><span class="muted">Not in storage yet</span><button class="btn ghost small" onclick="openStore('${id}')">Store &amp; notify</button></div>`;
   const sent=[s.emailSent?'email':'',s.textSent?'text':''].filter(Boolean).join(' + '),items=s.items||[],left=items.filter(i=>!i.picked);
-  return `<div class="st sto"><div style="flex:1"><div class="stt">${s.pickedUp?`<span class="done">${doneLabel(items)}</span>`:`<b>${left.length} piece${left.length===1?'':'s'} on the shelf</b>${left.length<items.length?` <span class="muted">(${goneLabel(items)})</span>`:''}`}</div>
+  return `<div class="st sto"><div style="flex:1"><div class="stt">${s.pickedUp?`<span class="done">${doneLabel(items)}</span>`:`<b>${left.length<items.length?left.length+' of '+items.length:left.length} piece${(left.length<items.length?items.length:left.length)===1?'':'s'} on the shelf</b>${left.length<items.length?` <span class="muted">(${goneLabel(items)})</span>`:''}`}</div>
       ${items.map((i,k)=>`<div class="pcs${i.picked?' gone':''}"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}${i.picked?` <span class="muted">· ${i.ship?'📦 moved to shipping':'picked up'} ${exactTime(i.picked)}</span>`:''}</span></div>`).join('')}
       <span class="muted" style="font-size:13px">${sent?'Guest notified by '+sent:s.notifyAt?'Guest will be notified '+exactTime(s.notifyAt).replace(/, (\d)/,' at $1'):'Guest not notified yet'}${s.reminders?` · ${s.reminders} reminder${s.reminders>1?'s':''} sent`:''}</span>
       ${s.pickupBy&&!s.pickedUp?`<div style="font-size:14px;margin-top:4px;color:${s.pickupBy<today()?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(s.pickupBy))}</b>${s.pickupBy<today()?' · past the deadline':''}</div>`:''}</div>
@@ -1527,7 +1528,7 @@ const needsProjects=p=>p.some(g=>!(g.details||[]).length);
 function projectsLine(p){const id=p[0].partyId,all=p.flatMap(g=>(g.details||[]).map(d=>Object.assign({who:g.name},d)));
   if(needsProjects(p))return `<div class="pjl need"><span>📝 <b>Projects not added yet</b>${all.length?` (${p.filter(g=>!(g.details||[]).length).length} guest${p.filter(g=>!(g.details||[]).length).length>1?'s':''} missing)`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Add projects</button></div>`;
   const c=w=>all.filter(d=>d.where===w);const by=(p.find(g=>g.detailsBy)||{}).detailsBy||'',[who,at]=by.split('|');
-  return `<div class="pjl"><span><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(isPaid),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t&&OWN()?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price saved)</small>':''}`:''})()}
+  return `<div class="pjl"><span><b class="pjall">${all.length} piece${all.length===1?'':'s'} total</b><br><b>${c('shelf').length} to store</b>${c('shelf').length?': '+c('shelf').map(d=>esc(d.who)+' ('+esc(d.project)+')').join(', '):''}${c('ship').length?` · <b>${c('ship').length} shipping</b>`:''}${c('home').length?` · <b>${c('home').length} took home</b>`:''}${(()=>{const paid=all.filter(isPaid),t=paid.reduce((s,d)=>s+(dPrice(d)||0),0),miss=paid.some(d=>dPrice(d)==null);return t&&OWN()?`<br><b class="pjtot">$${t.toLocaleString()} in projects</b>${miss?' <small class="muted">(some projects have no price saved)</small>':''}`:''})()}
     ${who?`<br><small class="muted">Projects added by ${esc(who)}${at?' · '+exactTime(at):''}</small>`:''}</span><button class="btn ghost small" onclick="openProjects('${id}')">Edit projects</button></div>`}
 let PROJECTS=null;
 const PT_ALL=()=>PROJECTS?PROJECTS.map(p=>p.name):Object.values(PIECE_TYPES).flat();
@@ -1765,19 +1766,24 @@ function openStore(id){
   if(!rows.length)rows=[{project:'',shelf:'',who:''}];
   box.innerHTML=`<div class="sf"><b>${s?'Edit storage':'Store the pieces'}</b>
     ${noInfo?'<p class="muted" style="margin:4px 0 0;font-size:14px">Projects haven\'t been added for this party yet, so add the pieces here.</p>':'<p class="muted" style="margin:4px 0 0;font-size:14px">These are the pieces marked Storage at check-in. Add the shelf for each one.</p>'}
-    <div class="pcl" id="pcl_${id}">${rows.map(pieceRow).join('')}</div>
-    <button type="button" class="tl" onclick="$('pcl_${id}').insertAdjacentHTML('beforeend',pieceRow({project:'',shelf:'',who:''}))">+ add a piece</button>
+    <div class="pctot" id="pct_${id}"></div>
+    <div class="pcl" id="pcl_${id}" oninput="pcCount('${id}')">${rows.map(pieceRow).join('')}</div>
+    <button type="button" class="tl" onclick="$('pcl_${id}').insertAdjacentHTML('beforeend',pieceRow({project:'',shelf:'',who:''}));pcCount('${id}')">+ add a piece</button>
     <datalist id="ptList">${PT_ALL().map(t=>`<option value="${esc(t)}"${OWN()&&pjPrice(t)!=null?` label="$${pjPrice(t)}"`:''}>`).join('')}</datalist>
     <label class="chk"><input type="checkbox" id="nt_${id}" ${first?'checked':''}> ${closedToday()?'Tell the guest it\'s ready <b>Tuesday at 7 PM</b> (we\'re closed today)':'Send the "ready for pickup" text (or email) now'}</label>
     <div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="$('sf_${id}').innerHTML=''">Cancel</button><button class="btn main" style="flex:2;font-size:16px" onclick="saveStore('${id}')">Save</button></div></div>`;
-  const f=box.querySelector('.pcr input[data-k=shelf]');if(f)f.focus();
+  pcCount(id);const f=box.querySelector('.pcr input[data-k=shelf]');if(f)f.focus();
 }
+/* live total in the storage form, so the shelf count is easy to double-check */
+function pcCount(id){const l=$('pcl_'+id),t=$('pct_'+id);if(!l||!t)return;
+  const n=[...l.querySelectorAll('.pcr')].filter(r=>r.querySelector('[data-k=project]').value.trim()).length;
+  t.textContent=`Total: ${n} piece${n===1?'':'s'}`}
 function pieceRow(i){return `<div class="pcr"><input data-k="project" list="ptList" placeholder="Piece (e.g. Cub)" value="${esc(i.project||'')}">
   <input data-k="who" placeholder="Whose (optional)" value="${esc(i.who||'')}" style="max-width:150px">
   <input data-k="shelf" placeholder="Shelf (B1)" value="${esc(i.shelf||'')}" autocapitalize="characters" style="max-width:120px" oninput="this.value=this.value.toUpperCase().replace(/[\\s-]+/g,'')">
   <button type="button" class="x" onclick="rmRow(this)" aria-label="Remove this piece">×</button></div>`}
 function rmRow(b){const r=b.parentNode,v=[...r.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
-  if(v.length&&!confirm(`Remove ${v[0]} from this list?\n\nNothing changes until you tap Save.`))return;r.remove()}
+  if(v.length&&!confirm(`Remove ${v[0]} from this list?\n\nNothing changes until you tap Save.`))return;const l=r.parentNode;r.remove();if(l&&l.id)pcCount(l.id.slice(4))}
 async function saveStore(id){
   const items=[...$('pcl_'+id).querySelectorAll('.pcr')].map(r=>{const v=k=>r.querySelector(`[data-k=${k}]`).value.trim();return{project:v('project'),who:v('who'),shelf:v('shelf')}}).filter(i=>i.project||i.shelf);
   if(!items.length)return toast('Add at least one piece');
@@ -1793,13 +1799,15 @@ async function saveStore(id){
 function pickedUp(id,how){
   const ship=how==='ship',p=parties[id][0],items=(p.storage.items||[]).map((i,k)=>Object.assign({k},i)).filter(i=>!i.picked);
   const m=document.createElement('div');m.className='modal';m.id='puModal';
-  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:440px"><b style="font-size:20px">${ship?'Ship instead':'Pickup'}: ${esc(p.reservation)}</b>
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:440px"><b style="font-size:20px">${ship?'Ship instead':'Pickup'}: ${esc(p.reservation)}</b><div class="pctot">Total: ${items.length} piece${items.length===1?'':'s'}</div>
     <p class="muted" style="margin:4px 0 12px">${ship?'Tick only the pieces they now want shipped. They come off the shelf list and stop getting pickup reminders. Anything left unticked stays on the shelf for pickup.':'Grab these from the shelves. Untick anything that\'s being left for someone else to pick up later (partial pickups aren\'t recommended).'}</p>
     ${ship?'':`<button class="btn ghost small" style="margin:0 0 6px" onclick="printTicket('${id}')">🧾 Print ticket for the vault</button>`}
     ${items.map(i=>`<label class="chk pu"><input type="checkbox" value="${i.k}"${!ship||items.length===1?' checked':''}> <span class="loc">${esc(i.shelf)}</span> <b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}</label>`).join('')}
-    <button class="btn main" style="margin-top:12px" onclick="confirmPickup('${id}'${ship?",'ship'":''})">${ship?'📦 Move to shipping':'Mark as picked up'}</button>
+    <button class="btn main" style="margin-top:12px" id="puGo" onclick="confirmPickup('${id}'${ship?",'ship'":''})"></button>
     <button class="btn ghost" style="width:100%;margin-top:8px" onclick="$('puModal').remove()">Cancel</button></div>`;
   m.onclick=e=>{if(e.target===m)softClose(m)};document.body.appendChild(m);
+  const go=()=>{const n=m.querySelectorAll('.pu input:checked').length;$('puGo').textContent=ship?`📦 Move ${n} to shipping`:`Mark ${n} of ${items.length} picked up`};
+  m.addEventListener('change',go);go();
 }
 /* Pickup ticket for the Star receipt printer (80 mm): big reservation name, every piece with its shelf */
 function printTicket(id){
@@ -1813,12 +1821,13 @@ function printTicket(id){
     .c{text-align:center}.br{font-weight:900;font-size:15pt;letter-spacing:2px}.sm{font-size:10pt}.hr{border-top:2px dashed #000;margin:8px 0}
     .nm{font-size:26pt;font-weight:900;line-height:1.05;margin:6px 0 2px;word-wrap:break-word}.ct{font-size:16pt;font-weight:900;margin:4px 0}
     .it{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #000}.sh{font-size:24pt;font-weight:900;border:3px solid #000;border-radius:6px;padding:1px 6px;min-width:22mm;text-align:center}
-    .pr{font-size:14pt;font-weight:700;line-height:1.15}.wh{font-size:11pt;font-weight:400}.bx{width:6mm;height:6mm;border:2px solid #000;margin-left:auto;flex:none}</style></head><body>
+    .pr{font-size:14pt;font-weight:700;line-height:1.15}.wh{font-size:11pt;font-weight:400}.bx{width:6mm;height:6mm;border:2px solid #000;margin-left:auto;flex:none}.ct{border:3px solid #000;border-radius:6px;text-align:center;padding:4px}.tt{display:flex;justify-content:space-between;font-size:15pt;font-weight:900;margin-top:10px}</style></head><body>
     <div class="c br">ABSTRACT ORLANDO</div><div class="c sm">${done?'PICKED UP':'PICKUP TICKET'}</div><div class="hr"></div>
     <div class="nm">${esc(f.reservation)}</div>
     <div class="sm">Class: ${esc(niceDate(f.date))} · ${esc(f.time)}<br>${f.phone?esc(f.phone):''}</div><div class="hr"></div>
-    <div class="ct">${items.length} PIECE${items.length===1?'':'S'}</div>
+    <div class="ct">TOTAL: ${items.length} PIECE${items.length===1?'':'S'}${!done&&(s.items||[]).length>items.length?`<br><span class="sm">(${(s.items||[]).length-items.length} already picked up)</span>`:''}</div>
     ${byShelf.map(i=>`<div class="it"><span class="sh">${esc(i.shelf)}</span><span class="pr">${esc(i.project)}${i.who?`<br><span class="wh">${esc(i.who)}</span>`:''}</span><span class="bx"></span></div>`).join('')}
+    <div class="tt"><span>TOTAL ${items.length}</span><span>Counted: ____</span></div>
     <div class="hr"></div><div class="c sm">Printed ${new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${ME?' by '+esc(ME.name.split(' ')[0]):''}</div>
     <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),1500)}<\/script></body></html>`);
   w.document.close();
@@ -2061,7 +2070,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612132045';
+const BUILD='202612232150';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
