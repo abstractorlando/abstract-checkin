@@ -1515,16 +1515,16 @@ function storageLine(p){
       ${s.pickupBy&&!s.pickedUp?`<div style="font-size:14px;margin-top:4px;color:${s.pickupBy<today()?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(s.pickupBy))}</b>${s.pickupBy<today()?' · past the deadline':''}</div>`:''}</div>
     <div style="display:flex;gap:6px;flex-direction:column">${s.pickedUp?'':`<button class="btn main small" style="width:auto" onclick="pickedUp('${id}')">Mark picked up</button>`}
       ${s.pickedUp?'':`<button class="btn ghost small" onclick="pickedUp('${id}','ship')">📦 Ship instead</button>`}
-      ${s.pickedUp?'':`<button class="btn ghost small" onclick="pickedUp('${id}','donate')">🎁 Donated</button>`}
+      ${s.pickedUp?'':`<button class="btn ghost small" onclick="pickedUp('${id}','donate')">Donated</button>`}
       <button class="btn ghost small" onclick="openStore('${id}')">Edit</button>
       ${items.some(i=>i.picked)?`<button class="btn ghost small" onclick="undoPickup('${id}')">↩ Undo pickup</button>`:''}</div></div>`;
 }
 /* pieces that left the shelf: picked up, or moved to shipping after being stored */
-function goneWord(i){return i.donated?'🎁 donated':i.ship?'📦 moved to shipping':'picked up'}
+function goneWord(i){return i.donated?'donated':i.ship?'📦 moved to shipping':'picked up'}
 function goneLabel(items){const g=items.filter(i=>i.picked),sh=g.filter(i=>i.ship).length,dn=g.filter(i=>i.donated).length,pu=g.length-sh-dn;
   return [pu?`${pu} already picked up`:'',sh?`${sh} moved to shipping`:'',dn?`${dn} donated`:''].filter(Boolean).join(' · ')}
 function doneLabel(items){const sh=items.filter(i=>i.ship).length,dn=items.filter(i=>i.donated).length;
-  if(dn===items.length){const d=items.map(i=>String(i.picked||'')).sort().pop();return '🎁 Donated'+(/^\d{4}-/.test(d)?' '+exactTime(d):'')}
+  if(dn===items.length){const d=items.map(i=>String(i.picked||'')).sort().pop();return 'Donated'+(/^\d{4}-/.test(d)?' '+exactTime(d):'')}
   return sh===items.length?'✓ All moved to shipping':(sh||dn)?'✓ All picked up, shipping or donated':'✓ All picked up'}
 let DAYSLOT='',DAYBK=[];
 const WHERE={shelf:'Storage',ship:'Shipping',home:'Took home'};
@@ -1818,7 +1818,7 @@ function pickedUp(id,how){
 function donatePieces(id){
   const p=parties[id][0],items=(p.storage.items||[]).map((i,k)=>Object.assign({k},i)).filter(i=>!i.picked);
   const m=document.createElement('div');m.className='modal';m.id='puModal';
-  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:440px"><b style="font-size:20px">🎁 Donated: ${esc(p.reservation)}</b><div class="pctot">Total: ${items.length} piece${items.length===1?'':'s'}</div>
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:440px"><b style="font-size:20px">Donated: ${esc(p.reservation)}</b><div class="pctot">Total: ${items.length} piece${items.length===1?'':'s'}</div>
     <p class="muted" style="margin:4px 0 12px">Tick the pieces leaving the shelf as a donation. Today's date is saved on each one and the pickup reminders stop.</p>
     ${items.map(i=>`<label class="chk pu"><input type="checkbox" value="${i.k}" checked> <span class="loc">${esc(i.shelf)}</span> <b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}</label>`).join('')}
     <button class="btn main" style="margin-top:12px" id="puGo" onclick="confirmPickup('${id}','donate')"></button>
@@ -2571,7 +2571,7 @@ function usRender(){
         const all=(s.items||[]).length;return `<div class="ush">${left.length} piece${left.length>1?'s':''} on the shelf${all>left.length?` <span class="muted" style="font-weight:500">· ${goneLabel(s.items||[])}</span>`:''} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
         ${(s.items||[]).slice().sort((a,b)=>(a.picked?1:0)-(b.picked?1:0)).map(i=>`<div class="pcs${i.picked?' gone':''}"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}${i.picked?` <span class="muted">· ${goneWord(i)}${i.picked&&/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span>`:''}</span></div>`).join('')}
         ${pb?`<div style="font-size:14px;margin:4px 0;color:${pb<t?'#c40056':'inherit'}"><b>Pick up by ${esc(niceDate(pb))}</b>${pb<t?' · past the deadline':''}</div>`:''}
-        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','donate')">🎁 Donated</button>${all>left.length?`<button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button>`:''}</div>`}).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn main small" style="width:auto" onclick="pickedUp('${f.partyId}')">Mark picked up</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','ship')">📦 Ship instead</button><button class="btn ghost small" onclick="pickedUp('${f.partyId}','donate')">Donated</button>${all>left.length?`<button class="btn ghost small" onclick="undoPickup('${f.partyId}')">↩ Undo pickup</button>`:''}</div>`}).join('')}
       ${g.done.map(p=>{const f=p[0],s=f.storage,gone=(s.items||[]).filter(i=>i.picked);
         return `<div class="ush">${esc(doneLabel(s.items||[]).replace('✓ ',''))} <span class="muted" style="font-weight:500">· from ${esc(sd(f.date))}</span></div>
         ${gone.map(i=>`<div class="pcs gone"><span class="loc">${esc(i.shelf)}</span><span><b>${esc(i.project)}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''} <span class="muted">· ${goneWord(i)}${/^\d{4}-/.test(String(i.picked))?' '+esc(sd(String(i.picked).slice(0,10))):''}</span></span></div>`).join('')}
