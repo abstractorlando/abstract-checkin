@@ -1939,6 +1939,9 @@ function editContact(id){
   };
 }
 
+/* Is this guest the person on the booking? "Jaclyn" ~ "Jackie Netherton", "Alicia" ~ "Alicia-Jo". The booking's number is theirs. */
+function sameName(guest,res){const f=x=>String(x||'').toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g,'');const g=f(guest),b=f(res);
+  return !!g&&!!b&&(g===b||(g.length>=3&&b.length>=3&&(b.includes(g)||g.includes(b)||g.slice(0,3)===b.slice(0,3))))}
 /* Edit one checked-in guest: name, FT/RG, own phone, labels, or take them off the party */
 function editGuest(row){
   const g=cache[row];if(!g)return;const party=parties[g.partyId]||[];
@@ -1950,7 +1953,7 @@ function editGuest(row){
     <div style="display:flex;gap:8px;align-items:center"><input id="egName" value="${esc(g.name)}" autocapitalize="words" style="flex:1;min-width:0">
       <div class="seg" id="egType"><button type="button" class="ft${g.type==='FT'?' on':''}" data-t="FT">FT</button><button type="button" class="rg${g.type==='RG'?' on':''}" data-t="RG">RG</button></div></div>
     <label class="l" style="margin-top:12px">Their phone</label>
-    <div id="egPh">${phoneBlock(g.guestPhone||'',g.phoneTag||'',g.phone)}</div>
+    <div id="egPh">${phoneBlock(g.guestPhone||(sameName(g.name,g.reservation)&&!g.phoneTag?g.phone:''),g.phoneTag||'',g.phone)}</div>
     <button class="btn main" style="margin-top:16px" id="egSave">Save</button>
     <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px" id="egRm">
       <button class="btn ghost" style="width:100%;color:#c0392b" id="egRmBtn">Remove ${esc(g.name)} from the party</button>
@@ -2071,7 +2074,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612240415';
+const BUILD='202612240430';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -3100,8 +3103,7 @@ function pick(row,force){
   {const bf=b.reservation.toLowerCase().split(' ')[0],k=names.findIndex(n=>n.toLowerCase().split(' ')[0]===bf);if(k>0)names.unshift(names.splice(k,1)[0])}   // booker on seat 1 (Jenna replied "Olivia, Jenna": Olivia got Jenna's number and her loyalty texts)
   $('guests').innerHTML='';setEvent(false);
   // the booker is usually guest 1: their number is already on the booking
-  const b1=(names[0]||'').toLowerCase(),own=b1&&b.reservation.toLowerCase().split(' ')[0]===b1;
-  for(let i=0;i<b.size;i++)addGuest(names[i]||'','',1,i===0&&own?b.phone:'');
+  for(let i=0;i<b.size;i++)addGuest(names[i]||'','',1,names[i]&&sameName(names[i],b.reservation)?b.phone:'');
   renderArrivals();$('formTop').scrollIntoView({behavior:'smooth'});
   const empty=[...$('guests').querySelectorAll('input:not(.gph)')].find(i=>!i.value);(empty||$('guests').querySelector('input')).focus();
 }
