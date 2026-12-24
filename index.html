@@ -2071,7 +2071,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612232200';
+const BUILD='202612232205';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2607,7 +2607,7 @@ function dayTools(){const d=SCH;if(!d||d.date!==$('dt').value||SLOT)return'';if(
 async function closeDayAsk(){const v=await askChoice('Close '+niceDate(SCH.date)+'?','Nobody can book this day online. Bookings already made stay.',[{label:'Close whole day',value:1,main:1},{label:'Keep it open',value:0}]);if(v)setCap('*',0)}
 function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';if(dateTime(SCH.date,t)<=Date.now())return'';   // class already started: nothing to change
   const closed=c.cap===0,nt=(SCH.notes||{})[t];
-  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>Spots &amp; class tools <span class="muted">· ${closed?'closed':c.cap+' spots'}</span></summary><div class="ctl${closed?' off':''}"><span class="lb">SPOTS</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
+  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>Capacity <span class="muted">· ${closed?'closed':c.cap+' spots'}</span></summary><div class="ctl${closed?' off':''}"><span class="lb">SPOTS</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
     (c.link&&!closed?`<button class="tl2" onclick="copyLink('${esc(c.link)}')">🔗 Copy class link</button>`:'')+
     `<button class="tl2" onclick="classNote('${t}')">📝 ${nt?'Edit class note':'Class note'}</button>`+
     `<button class="tl2 rd${closed?' go':''}" onclick="setCap('${t}',${closed?SCH.defaultCap:0})">${closed?'Open class':'Close class'}</button>`+
