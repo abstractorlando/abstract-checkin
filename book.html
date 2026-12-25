@@ -418,10 +418,10 @@ function reassureText(){if(GF)return;const r=$('reassure');if(r)r.textContent=no
   const st=document.querySelector('#stepper li[data-s="3"] span');if(st)st.textContent=noCardGuess()?'Confirm':'Hold your spot'}
 /* Top box and the note under "How many artists?" follow the party size: 1 to 4 = no card, 5+ = a card holds the spots */
 function noCardHero(){const n=AV&&AV.noCard;if(!n||GF||AV.private||!$('pill1b'))return;const big=size>n.maxSize;
-  $('pill1b').textContent=big?'Card holds spot':'No card needed';$('pill1s').textContent='$0 to book';
+  $('pill1b').textContent='$0 to book';$('pill1s').textContent='Book in 30 seconds';   // the same for every party size
   const c=$('cardNote');c.classList.toggle('hide',!big);
   const st=document.querySelector('#stepper li[data-s="3"] span');if(st)st.textContent=big?'Hold your spot':'Confirm';
-  if(big)c.innerHTML=`<b>Groups of ${n.maxSize+1} or more save a card to hold their spots.</b> Nothing is charged to book. We're a small, family-owned studio with limited seats, and this helps us keep every one of them ready for you.`}
+  if(big)c.innerHTML=`<b>Groups of ${n.maxSize+1} or more save a card to hold their spots.</b> Nothing is charged to book. We're a small, family-owned studio with limited capacity, and this helps us keep every spot ready for you.`}
 function go(n){step=n;if(n===2)reassureText();noCardHero();[1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));document.querySelectorAll('#stepper li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('on',k===n);li.classList.toggle('fin',k<n);li.querySelector('i').innerHTML=k<n?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':k});window.scrollTo(0,0);if(EMBEDDED)parent.postMessage({ao:'top'},'*')}
 function shortDay(s){return dObj(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function visitLine(){return sel.date&&sel.time?`${shortDay(sel.date)} · ${sel.time} · ${size} guest${size>1?'s':''}`:''}
