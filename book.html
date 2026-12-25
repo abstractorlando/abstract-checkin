@@ -167,7 +167,7 @@
   <h1 id="heroTitle">Book your experience</h1>
   <p id="heroSub"></p>
   <div class="perks" id="heroPills">
-    <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg><b>Card holds spot</b><span>$0 to book</span></div>
+    <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/></svg><b id="pill1b">Card holds spot</b><span id="pill1s">$0 to book</span></div>
     <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b>Easy changes</b><span>Up to a day before</span></div>
     <div><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-2s-.8-1.6-.8-2.6c0-1 .8-1.9 2-1.9H17a3.5 3.5 0 0 0 3.5-3.5C20.5 6.9 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.6" r="1"/><circle cx="14.6" cy="7.8" r="1"/></svg><b>Pay at studio</b><span>Projects from $50</span></div>
   </div>
@@ -233,7 +233,7 @@
 
     <!-- 3 · hold with a card -->
     <div id="s3" class="hide">
-      <p class="anchor s2only"><b>$0 due today</b><i>·</i>Projects from $50 per person<br>Pick your project when you arrive<br>Free changes up to 24h before</p>
+      <p class="anchor s2only"><b>$0 due today</b><i>·</i>Projects from $50 per person<br>Pick your project when you arrive<br><span id="anchorFree">Free changes up to 24h before</span></p>
       <div class="card"><div class="timer" id="timer"></div><div id="summary"></div><div class="policy" id="policyText" style="margin-top:14px"></div></div>
       <div class="card hide" id="addonCard"><div id="addons" style="margin-top:-16px"></div></div>
       <div class="card" id="payCard">
@@ -404,7 +404,16 @@ function phoneLenProblem(){const raw=$('phone').value.trim();if(raw.startsWith('
   return `Double-check your number? Mobile numbers in ${c[0]} (${c[2]}) have ${want} digits, and this one has ${d.length}. If you're not from ${c[0]}, tap your flag to change the country.`}
 /* ---------- moving between the 3 screens ---------- */
 let step=1;
-function go(n){step=n;[1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));document.querySelectorAll('#stepper li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('on',k===n);li.classList.toggle('fin',k<n);li.querySelector('i').innerHTML=k<n?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':k});window.scrollTo(0,0);if(EMBEDDED)parent.postMessage({ao:'top'},'*')}
+/* No card needed (from Jan 1, 2027): parties of 1 to 4, except Saturdays and classes less than 3 hours away.
+   This only picks the words on the page; the server makes the real decision (it also checks for past no-shows). */
+function noCardGuess(){const n=AV&&AV.noCard;if(!n||GF||(AV.private)||!sel.date||!sel.time||size>n.maxSize)return false;
+  if(n.saturdays&&dObj(sel.date).getDay()===6)return false;
+  const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(sel.time);if(!m)return false;const t=new Date(sel.date+'T00:00:00');t.setHours(+m[1]%12+(/pm/i.test(m[3])?12:0),+m[2]);
+  return t-Date.now()>=n.hours*3600000}
+function reassureText(){if(GF)return;const r=$('reassure');if(r)r.textContent=noCardGuess()?'Takes about 30 seconds. No card needed.':'Takes about 30 seconds. Next, a card holds your spot. You won’t be charged to book.';
+  const st=document.querySelector('#stepper li[data-s="3"] span');if(st)st.textContent=noCardGuess()?'Confirm':'Hold your spot'}
+function noCardHero(){const n=AV&&AV.noCard;if(!n||GF||AV.private||!$('pill1b'))return;$('pill1b').textContent='No card needed';$('pill1s').textContent=`Parties of 1 to ${n.maxSize}`}
+function go(n){step=n;if(n===2)reassureText();noCardHero();[1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));document.querySelectorAll('#stepper li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('on',k===n);li.classList.toggle('fin',k<n);li.querySelector('i').innerHTML=k<n?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':k});window.scrollTo(0,0);if(EMBEDDED)parent.postMessage({ao:'top'},'*')}
 function shortDay(s){return dObj(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function visitLine(){return sel.date&&sel.time?`${shortDay(sel.date)} · ${sel.time} · ${size} guest${size>1?'s':''}`:''}
 
@@ -541,9 +550,19 @@ function checkDetails(who){
   return {name,phone,email};
 }
 ['name','phone','email'].forEach(k=>$(k).addEventListener('input',()=>{$(k).classList.remove('bad');$('err1').textContent=''}));
+const noCardNow=()=>!!(booking&&booking.noCard&&!addonTotal());
 function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${x}`:'Agree & confirm';
   const due=$('dueToday');if(due)due.textContent='$'+x;
   const h=AV.lateHours,fee=AV.feePerGuest;
+  // no card needed: no card form, no fee to agree to (adding the sparkling wine brings the card form back to pay for it)
+  $('payCard').classList.toggle('hide',noCardNow());
+  if($('anchorFree'))$('anchorFree').textContent=noCardNow()?'Free changes anytime':'Free changes up to 24h before';
+  if(booking&&booking.noCard&&x&&!elements)mountCard();
+  if(noCardNow()){$('book').textContent='Confirm my spot';
+    $('policyText').innerHTML=`<b>No card needed.</b> Nothing is charged to book.
+    <ul class="pol"><li><b>Plans change?</b> Reschedule, change your party size or cancel anytime with the link we text you. Please let us know so another artist can take your spot.</li>
+    <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
+  if(booking&&booking.noCard)$('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
     <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
     <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
@@ -575,10 +594,10 @@ $('toPay').onclick=async()=>{
     if(booking&&booking.key!==key)booking=null;
     if(!booking){
       const r=await call('startBooking',{date:sel.date,time:sel.time,size,name:d.name,phone:d.phone,email:d.email,guests,note,addons:[],code:(AV.private&&AV.private.code)||'',policy:true,fa:window.AO_FA||null});
-      booking={id:r.bookingId,secret:r.clientSecret,key};
+      booking={id:r.bookingId,secret:r.clientSecret,key,noCard:!!r.noCard};
       startHold(Date.now()+(AV.holdMinutes||10)*60000);
       try{sessionStorage.setItem('ao_booking',booking.id)}catch(e){}
-      mountCard();
+      if(!booking.noCard)mountCard();
       track('checkout',{size,value:size*AVG_SPEND_PER_GUEST});
     }
     renderAddons();payText();go(3);
@@ -631,6 +650,12 @@ $('book').onclick=async()=>{
   $('err2').textContent='';
     const btn=$('book');btn.disabled=true;btn.textContent='Booking…';
   try{sessionStorage.setItem('ao_addons',JSON.stringify(addons()))}catch(e){}
+  if(noCardNow()){
+    try{await finish(booking.id,'',{noCard:true})}
+    catch(e){btn.disabled=false;
+      if(/CARD_NEEDED/.test(e.message)){booking.noCard=false;mountCard();payText();$('err2').textContent='This time needs a card to hold your spot. You won’t be charged to book.'}
+      else{payText();$('err2').textContent=e.message}}
+    return}
   try{
     const {error,setupIntent}=await stripe.confirmSetup({elements,redirect:'if_required',
       confirmParams:{return_url:location.origin+location.pathname+'?done='+booking.id}});
@@ -665,7 +690,7 @@ async function finish(id,siId,opts){
   clearInterval(holdTimer);
   $('heroTitle').textContent='We can\'t wait to see you!';$('heroSub').textContent='Your reservation is confirmed.';$('heroPills').innerHTML='';
   const ph=b.phone||fullPhone();
-  $('cText').innerHTML=ph?`We texted your confirmation to <b>${esc(ph)}</b>. You can change your day, time or party size for free up to ${AV?AV.lateHours:24} hours before.`:'';
+  $('cText').innerHTML=ph?`We texted your confirmation to <b>${esc(ph)}</b>. ${b.noCard?'You can change your day, time or party size anytime.':`You can change your day, time or party size for free up to ${AV?AV.lateHours:24} hours before.`}`:'';
   $('cWine').classList.toggle('hide',!/wine/.test(b.addons||''));
   $('cWine').textContent=b.paid?'Your sparkling wine is paid and will be chilled and waiting for you.':'Your sparkling wine will be chilled and waiting for you.';
   $('cTitle').textContent=`You're booked, ${b.name.split(' ')[0]}!`;
@@ -719,6 +744,7 @@ async function loadMine(){
 const FEE_TZ={timeZone:'America/New_York'};
 function deadlineText(b){const d=new Date(b.deadline);return d.toLocaleDateString('en-US',{...FEE_TZ,weekday:'long',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{...FEE_TZ,hour:'numeric',minute:'2-digit'})}
 function renderMine(){
+  if(mine&&mine.noCard)mine.late=false;   // no card saved, so no late fees: every change is free
   const b=mine,q=new URLSearchParams(location.search),fee=b.feePerGuest||AV.feePerGuest,h=AV.lateHours;
   if(b.status==='Needs card')return renderNeedCard();
   $('heroTitle').textContent='Your booking';$('heroSub').textContent='Confirmation '+b.id;$('heroPills').innerHTML='';
@@ -740,6 +766,7 @@ function renderMine(){
        <button class="go" id="mMove">Reschedule</button>
        <button class="ghost" id="mCancel">Cancel my booking</button>`):''}
     ${active&&!b.depositOnly&&!b.giftory?(b.late?`<div class="policy"><b>Your class is less than ${h} hours away.</b> You can still reschedule, change your party size or cancel here. A late-change fee of $${fee} per guest applies and goes on the card you saved. We'll show you the exact amount before anything is final.</div>`
+      :b.noCard?`<div class="policy"><b>Free changes anytime.</b> If your plans change, please let us know here so another artist can take your spot.</div>`
       :`<div class="policy"><b>Free changes anytime before ${esc(deadlineText(b))}.</b> After that, rescheduling, removing guests, cancelling or not showing up is $${fee} per guest.</div>`)
       +`<button class="go" id="mMove">Reschedule</button>
        <button class="ghost" id="mSize">Change party size</button>
@@ -847,7 +874,7 @@ async function loadAvailability(){
   let lastErr=null;
   for(const wait of [0,1000,3000]){
     if(wait)await new Promise(r=>setTimeout(r,wait));
-    try{AV=pcode?await call('availability',pcode):await call('availability');lastErr=null;break}catch(e){lastErr=e}
+    try{AV=pcode?await call('availability',pcode):await call('availability');lastErr=null;try{noCardHero()}catch(x){}break}catch(e){lastErr=e}
   }
   if(lastErr){
     const msg=pcode&&lastErr.server?esc(lastErr.message):'We couldn\'t load the calendar just now.';
