@@ -359,9 +359,11 @@ const CC=[['United States','🇺🇸','+1'],['Canada','🇨🇦','+1'],['Puerto 
 $('cc').innerHTML=CC.map(([c,f,d],i)=>`<option value="${i}">${f} ${d} ${c}</option>`).join('');
 $('cc').onchange=()=>{const d=CC[$('cc').value][2];$('phone').placeholder=d==='+1'?'(407) 555-1234':d?'Mobile number':'+ country code and number'};
 /** Number as we store it: US/Canada "(407) 555-1234", everyone else "+44 7700900123". */
+/* "+354 6621159", never "+3546621159": Google Sheets drops the "+" from a bare number, and then it looks like a US number */
+function intl(d){if(d.startsWith('1'))return '+1 '+d.slice(1);const c=CC.map(x=>x[2].slice(1)).filter(Boolean).sort((a,b)=>b.length-a.length).find(c=>d.startsWith(c))||d.slice(0,3);return '+'+c+' '+d.slice(c.length)}
 function fullPhone(){const raw=$('phone').value.trim(),d=raw.replace(/\D/g,''),code=CC[$('cc').value][2];
-  if(raw.startsWith('+'))return '+'+d;
-  if(!code)return d.length>=8?'+'+d:'';   // "Other": number typed with its country code
+  if(raw.startsWith('+'))return d.length>=8?intl(d):'';
+  if(!code)return d.length>=8?intl(d):'';   // "Other": number typed with its country code
   if(code==='+1'){const n=d.replace(/^1(?=\d{10}$)/,'');return n.length===10?`(${n.slice(0,3)}) ${n.slice(3,6)}-${n.slice(6)}`:''}
   return d.length>=6?code+' '+d.replace(/^0/,''):'';}
 
