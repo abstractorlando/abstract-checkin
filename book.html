@@ -91,7 +91,19 @@
   .hide{display:none!important}
   .lock{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
   #pay{min-height:120px}
-  .phonerow{display:flex;gap:8px}.phonerow select{flex:none;width:118px;font:500 16px Manrope;padding:0 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+  .phonerow{display:flex;gap:8px}.phonerow .ccBtn{flex:none;width:104px;font:600 16px Manrope;padding:0 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;margin:0}
+  .ccSheet{position:fixed;inset:0;background:rgba(30,20,16,.45);z-index:999;display:flex;align-items:flex-end;justify-content:center}
+  .ccBox{background:#fff;width:100%;max-width:520px;height:82vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+  @media(min-width:700px){.ccSheet{align-items:center}.ccBox{border-radius:20px;height:70vh}}
+  .ccTop{display:flex;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+  .ccTop input{flex:1;margin:0;font-size:16px}
+  .ccX{flex:none;background:none;border:0;font:700 15px Manrope;color:var(--purp);padding:0 6px;cursor:pointer}
+  .ccL{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;padding:4px 0 20px}
+  .ccRow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:13px 18px;font:500 16px Manrope;color:var(--ink);text-align:left;cursor:pointer}
+  .ccRow:hover,.ccRow:focus{background:var(--soft)}.ccRow span{font-size:22px}.ccRow b{flex:1;font-weight:600}.ccRow i{font-style:normal;color:#7a6a62}
+  .ccHead{margin:10px 18px 2px;padding-top:12px;border-top:1px solid var(--line);font:700 12px Manrope;letter-spacing:.06em;text-transform:uppercase;color:#7a6a62}
+  .ccNone{padding:20px 18px;color:#7a6a62}.ccSheet.hide{display:none}
+  .phonerow select{flex:none;width:118px;font:500 16px Manrope;padding:0 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
   .hint{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--purp)}
   .addon{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:14px;margin:16px 0 0;cursor:pointer}
   .addon input{width:22px;height:22px;flex:none;margin-top:2px}.addon:has(input:checked){border-color:var(--mag);background:#fbeef1}
@@ -147,6 +159,9 @@
 </style>
 </head>
 <body>
+<div id="ccSheet" class="ccSheet hide" role="dialog" aria-modal="true" aria-label="Choose your country">
+  <div class="ccBox"><div class="ccTop"><input id="ccQ" type="search" placeholder="Search country or code" autocomplete="off" autocapitalize="off" aria-label="Search country or code"><button type="button" id="ccX" class="ccX" aria-label="Close">Close</button></div>
+  <div id="ccL" class="ccL"></div></div></div>
 <div class="top">
   <div class="brand" id="heroEyebrow">ABSTRACT ORLANDO</div>
   <h1 id="heroTitle">Book your experience</h1>
@@ -199,7 +214,7 @@
         <p class="reassure" id="reassure">Takes about 30 seconds. Next, a card holds your spot. You won’t be charged to book.</p>
         <label class="l" for="name">Full name</label><input id="name" autocomplete="name" autocapitalize="words" placeholder="First and last name">
         <label class="l" for="phone">Mobile number</label>
-        <div class="phonerow"><select id="cc" aria-label="Country code"></select>
+        <div class="phonerow"><select id="cc" aria-hidden="true" tabindex="-1" hidden></select><button type="button" id="ccBtn" class="ccBtn">🇺🇸 +1</button>
           <input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(407) 555-1234"></div>
         <p class="hint">Your confirmation and reminders are texted to this number.</p>
         <label class="l" for="email">Email</label>
@@ -350,23 +365,43 @@ const GKEY=new URLSearchParams(location.search).get('g')||'';let GF=null;
 
 /* ---------- phone: country code ---------- */
 // The country name shows in the open list so guests can find theirs; the closed box shows flag + code.
-const CC=[['United States','🇺🇸','+1'],['Canada','🇨🇦','+1'],['Puerto Rico','🇵🇷','+1'],['United Kingdom','🇬🇧','+44'],['Mexico','🇲🇽','+52'],['Brazil','🇧🇷','+55'],
-  ['Colombia','🇨🇴','+57'],['Argentina','🇦🇷','+54'],['Chile','🇨🇱','+56'],['Peru','🇵🇪','+51'],['Venezuela','🇻🇪','+58'],['Ecuador','🇪🇨','+593'],
-  ['Germany','🇩🇪','+49'],['France','🇫🇷','+33'],['Spain','🇪🇸','+34'],['Portugal','🇵🇹','+351'],['Italy','🇮🇹','+39'],['Netherlands','🇳🇱','+31'],
-  ['Belgium','🇧🇪','+32'],['Switzerland','🇨🇭','+41'],['Ireland','🇮🇪','+353'],['Iceland','🇮🇸','+354'],['Sweden','🇸🇪','+46'],['Norway','🇳🇴','+47'],
-  ['Denmark','🇩🇰','+45'],['Finland','🇫🇮','+358'],['Poland','🇵🇱','+48'],['Israel','🇮🇱','+972'],['India','🇮🇳','+91'],['Japan','🇯🇵','+81'],
-  ['Australia','🇦🇺','+61'],['New Zealand','🇳🇿','+64'],['Other','🌐','']];
+let phoneOk='';   // a number the guest said is correct even though its length looks off
+/* [country, flag, code, mobile number lengths without the leading 0]. The first 32 are where most guests come from, then A to Z */
+const CC=[["United States","🇺🇸","+1",[10]],["Canada","🇨🇦","+1",[10]],["Puerto Rico","🇵🇷","+1",[10]],["United Kingdom","🇬🇧","+44",[10]],["Mexico","🇲🇽","+52",[10]],["Brazil","🇧🇷","+55",[10,11]],["Colombia","🇨🇴","+57",[10]],["Argentina","🇦🇷","+54",[10,11]],["Chile","🇨🇱","+56",[9]],["Peru","🇵🇪","+51",[9]],["Venezuela","🇻🇪","+58",[10]],["Ecuador","🇪🇨","+593",[9]],["Germany","🇩🇪","+49",[10,11]],["France","🇫🇷","+33",[9]],["Spain","🇪🇸","+34",[9]],["Portugal","🇵🇹","+351",[9]],["Italy","🇮🇹","+39",[9,10]],["Netherlands","🇳🇱","+31",[9,11]],["Belgium","🇧🇪","+32",[9]],["Switzerland","🇨🇭","+41",[9]],["Ireland","🇮🇪","+353",[9]],["Iceland","🇮🇸","+354",[7,9]],["Sweden","🇸🇪","+46",[9]],["Norway","🇳🇴","+47",[8]],["Denmark","🇩🇰","+45",[8]],["Finland","🇫🇮","+358",[6,7,8,9,10]],["Poland","🇵🇱","+48",[9]],["Israel","🇮🇱","+972",[9]],["India","🇮🇳","+91",[10]],["Japan","🇯🇵","+81",[10]],["Australia","🇦🇺","+61",[9]],["New Zealand","🇳🇿","+64",[8,9,10]],["Afghanistan","🇦🇫","+93",[9]],["Albania","🇦🇱","+355",[9]],["Algeria","🇩🇿","+213",[9]],["American Samoa","🇦🇸","+1",[10]],["Andorra","🇦🇩","+376",[6,9]],["Angola","🇦🇴","+244",[9]],["Anguilla","🇦🇮","+1",[10]],["Antigua and Barbuda","🇦🇬","+1",[10]],["Armenia","🇦🇲","+374",[8]],["Aruba","🇦🇼","+297",[7]],["Austria","🇦🇹","+43",[7,8,9,10,11,12,13]],["Azerbaijan","🇦🇿","+994",[9]],["Bahamas","🇧🇸","+1",[10]],["Bahrain","🇧🇭","+973",[8]],["Bangladesh","🇧🇩","+880",[10]],["Barbados","🇧🇧","+1",[10]],["Belarus","🇧🇾","+375",[9]],["Belize","🇧🇿","+501",[7]],["Benin","🇧🇯","+229",[10]],["Bermuda","🇧🇲","+1",[10]],["Bhutan","🇧🇹","+975",[8]],["Bolivia","🇧🇴","+591",[8]],["Bonaire","🇧🇶","+599",[7]],["Bosnia and Herzegovina","🇧🇦","+387",[8,9]],["Botswana","🇧🇼","+267",[8]],["British Indian Ocean Territory","🇮🇴","+246",[7]],["Brunei Darussalam","🇧🇳","+673",[7]],["Bulgaria","🇧🇬","+359",[8,9]],["Burkina Faso","🇧🇫","+226",[8]],["Burundi","🇧🇮","+257",[8]],["Cabo Verde","🇨🇻","+238",[7]],["Cambodia","🇰🇭","+855",[8,9]],["Cameroon","🇨🇲","+237",[9]],["Cayman Islands","🇰🇾","+1",[10]],["Central African Republic","🇨🇫","+236",[8]],["Chad","🇹🇩","+235",[8]],["China","🇨🇳","+86",[11]],["Christmas Island","🇨🇽","+61",[9]],["Cocos (Keeling) Islands","🇨🇨","+61",[9]],["Comoros","🇰🇲","+269",[7]],["Congo","🇨🇩","+243",[7,9]],["Congo","🇨🇬","+242",[9]],["Cook Islands","🇨🇰","+682",[5]],["Costa Rica","🇨🇷","+506",[8]],["Croatia","🇭🇷","+385",[8,9]],["Cuba","🇨🇺","+53",[8]],["Curaçao","🇨🇼","+599",[7,8]],["Cyprus","🇨🇾","+357",[8]],["Czechia","🇨🇿","+420",[9]],["Côte d'Ivoire","🇨🇮","+225",[10]],["Djibouti","🇩🇯","+253",[8]],["Dominica","🇩🇲","+1",[10]],["Dominican Republic","🇩🇴","+1",[10]],["Egypt","🇪🇬","+20",[10]],["El Salvador","🇸🇻","+503",[8]],["Equatorial Guinea","🇬🇶","+240",[9]],["Eritrea","🇪🇷","+291",[7]],["Estonia","🇪🇪","+372",[7,8]],["Eswatini","🇸🇿","+268",[8]],["Ethiopia","🇪🇹","+251",[9]],["Falkland Islands (Malvinas)","🇫🇰","+500",[5]],["Faroe Islands","🇫🇴","+298",[6]],["Fiji","🇫🇯","+679",[7]],["French Guiana","🇬🇫","+594",[9]],["French Polynesia","🇵🇫","+689",[8]],["Gabon","🇬🇦","+241",[7,8]],["Gambia","🇬🇲","+220",[7,9]],["Georgia","🇬🇪","+995",[9]],["Ghana","🇬🇭","+233",[9]],["Gibraltar","🇬🇮","+350",[8]],["Greece","🇬🇷","+30",[10]],["Greenland","🇬🇱","+299",[6]],["Grenada","🇬🇩","+1",[10]],["Guadeloupe","🇬🇵","+590",[9]],["Guam","🇬🇺","+1",[10]],["Guatemala","🇬🇹","+502",[8]],["Guernsey","🇬🇬","+44",[10]],["Guinea","🇬🇳","+224",[9]],["Guinea-Bissau","🇬🇼","+245",[9]],["Guyana","🇬🇾","+592",[7]],["Haiti","🇭🇹","+509",[8]],["Holy See (Vatican City State)","🇻🇦","+39",[9,10]],["Honduras","🇭🇳","+504",[8]],["Hong Kong","🇭🇰","+852",[8]],["Hungary","🇭🇺","+36",[9]],["Indonesia","🇮🇩","+62",[9,10,11,12]],["Iran","🇮🇷","+98",[10]],["Iraq","🇮🇶","+964",[10]],["Isle of Man","🇮🇲","+44",[10]],["Jamaica","🇯🇲","+1",[10]],["Jersey","🇯🇪","+44",[10]],["Jordan","🇯🇴","+962",[9]],["Kazakhstan","🇰🇿","+7",[10]],["Kenya","🇰🇪","+254",[9]],["Kiribati","🇰🇮","+686",[8]],["Kuwait","🇰🇼","+965",[8]],["Kyrgyzstan","🇰🇬","+996",[9]],["Laos","🇱🇦","+856",[9,10]],["Latvia","🇱🇻","+371",[8]],["Lebanon","🇱🇧","+961",[7,8]],["Lesotho","🇱🇸","+266",[8]],["Liberia","🇱🇷","+231",[7,9]],["Libya","🇱🇾","+218",[9]],["Liechtenstein","🇱🇮","+423",[7,9]],["Lithuania","🇱🇹","+370",[8]],["Luxembourg","🇱🇺","+352",[9]],["Macao","🇲🇴","+853",[8]],["Madagascar","🇲🇬","+261",[9]],["Malawi","🇲🇼","+265",[9]],["Malaysia","🇲🇾","+60",[9,10]],["Maldives","🇲🇻","+960",[7]],["Mali","🇲🇱","+223",[8]],["Malta","🇲🇹","+356",[8]],["Marshall Islands","🇲🇭","+692",[7]],["Martinique","🇲🇶","+596",[9]],["Mauritania","🇲🇷","+222",[8]],["Mauritius","🇲🇺","+230",[8]],["Mayotte","🇾🇹","+262",[9]],["Micronesia","🇫🇲","+691",[7]],["Moldova","🇲🇩","+373",[8]],["Monaco","🇲🇨","+377",[8,9]],["Mongolia","🇲🇳","+976",[8]],["Montenegro","🇲🇪","+382",[8]],["Montserrat","🇲🇸","+1",[10]],["Morocco","🇲🇦","+212",[9]],["Mozambique","🇲🇿","+258",[9]],["Myanmar","🇲🇲","+95",[7,8,9,10]],["Namibia","🇳🇦","+264",[9]],["Nauru","🇳🇷","+674",[7]],["Nepal","🇳🇵","+977",[10]],["New Caledonia","🇳🇨","+687",[6]],["Nicaragua","🇳🇮","+505",[8]],["Niger","🇳🇪","+227",[8]],["Nigeria","🇳🇬","+234",[10]],["Niue","🇳🇺","+683",[4,7]],["Norfolk Island","🇳🇫","+672",[6]],["North Korea","🇰🇵","+850",[10]],["North Macedonia","🇲🇰","+389",[8]],["Northern Mariana Islands","🇲🇵","+1",[10]],["Oman","🇴🇲","+968",[8]],["Pakistan","🇵🇰","+92",[10]],["Palau","🇵🇼","+680",[7]],["Palestine","🇵🇸","+970",[9]],["Panama","🇵🇦","+507",[7,8]],["Papua New Guinea","🇵🇬","+675",[8]],["Paraguay","🇵🇾","+595",[9]],["Philippines","🇵🇭","+63",[10]],["Qatar","🇶🇦","+974",[8]],["Romania","🇷🇴","+40",[9]],["Russia","🇷🇺","+7",[10]],["Rwanda","🇷🇼","+250",[9]],["Réunion","🇷🇪","+262",[9]],["Saint Barthélemy","🇧🇱","+590",[9]],["Saint Helena","🇸🇭","+290",[5]],["Saint Kitts and Nevis","🇰🇳","+1",[10]],["Saint Lucia","🇱🇨","+1",[10]],["Saint Martin (French part)","🇲🇫","+590",[9]],["Saint Pierre and Miquelon","🇵🇲","+508",[6,9]],["Saint Vincent and the Grenadines","🇻🇨","+1",[10]],["Samoa","🇼🇸","+685",[7,10]],["San Marino","🇸🇲","+378",[8]],["Sao Tome and Principe","🇸🇹","+239",[7]],["Saudi Arabia","🇸🇦","+966",[9]],["Senegal","🇸🇳","+221",[9]],["Serbia","🇷🇸","+381",[8,9,10]],["Seychelles","🇸🇨","+248",[7]],["Sierra Leone","🇸🇱","+232",[8]],["Singapore","🇸🇬","+65",[8]],["Sint Maarten (Dutch part)","🇸🇽","+1",[10]],["Slovakia","🇸🇰","+421",[9]],["Slovenia","🇸🇮","+386",[8]],["Solomon Islands","🇸🇧","+677",[5,7]],["Somalia","🇸🇴","+252",[7,8,9]],["South Africa","🇿🇦","+27",[5,6,7,8,9]],["South Korea","🇰🇷","+82",[9,10]],["South Sudan","🇸🇸","+211",[9]],["Sri Lanka","🇱🇰","+94",[9]],["Sudan","🇸🇩","+249",[9]],["Suriname","🇸🇷","+597",[7]],["Svalbard and Jan Mayen","🇸🇯","+47",[8]],["Syria","🇸🇾","+963",[9]],["Taiwan","🇹🇼","+886",[9]],["Tajikistan","🇹🇯","+992",[9]],["Tanzania","🇹🇿","+255",[9]],["Thailand","🇹🇭","+66",[9]],["Timor-Leste","🇹🇱","+670",[8]],["Togo","🇹🇬","+228",[8]],["Tokelau","🇹🇰","+690",[4,5,6,7]],["Tonga","🇹🇴","+676",[7]],["Trinidad and Tobago","🇹🇹","+1",[10]],["Tunisia","🇹🇳","+216",[8]],["Turkey","🇹🇷","+90",[10]],["Turkmenistan","🇹🇲","+993",[8]],["Turks and Caicos Islands","🇹🇨","+1",[10]],["Tuvalu","🇹🇻","+688",[6,7]],["Uganda","🇺🇬","+256",[9]],["Ukraine","🇺🇦","+380",[9]],["United Arab Emirates","🇦🇪","+971",[9]],["Uruguay","🇺🇾","+598",[8]],["Uzbekistan","🇺🇿","+998",[9]],["Vanuatu","🇻🇺","+678",[7]],["Vietnam","🇻🇳","+84",[9]],["Virgin Islands","🇻🇬","+1",[10]],["Virgin Islands","🇻🇮","+1",[10]],["Wallis and Futuna","🇼🇫","+681",[6]],["Western Sahara","🇪🇭","+212",[9]],["Yemen","🇾🇪","+967",[9]],["Zambia","🇿🇲","+260",[9]],["Zimbabwe","🇿🇼","+263",[9]],["Åland Islands","🇦🇽","+358",[6,7,8,9,10]]],CC_TOP=32;
 $('cc').innerHTML=CC.map(([c,f,d],i)=>`<option value="${i}">${f} ${d} ${c}</option>`).join('');
-$('cc').onchange=()=>{const d=CC[$('cc').value][2];$('phone').placeholder=d==='+1'?'(407) 555-1234':d?'Mobile number':'+ country code and number'};
+$('cc').onchange=()=>{const x=CC[$('cc').value];$('ccBtn').textContent=x[1]+' '+x[2];$('ccBtn').setAttribute('aria-label','Country code: '+x[0]+' '+x[2]);
+  $('phone').placeholder=x[2]==='+1'?'(407) 555-1234':'Mobile number';phoneOk=''};
+/* country picker: type a few letters ("ice") or the code ("354") to find it fast */
+const ccFold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function ccList(q){q=ccFold(q.trim()).replace(/^\+/,'');
+  const hit=(c,i)=>!q||ccFold(c[0]).split(/[\s-]+/).some(w=>w.startsWith(q))||ccFold(c[0]).startsWith(q)||c[2].slice(1).startsWith(q);
+  const row=i=>{const c=CC[i];return `<button type="button" class="ccRow" data-i="${i}"><span>${c[1]}</span><b>${esc(c[0])}</b><i>${c[2]}</i></button>`};
+  const idx=CC.map((c,i)=>i).filter(i=>hit(CC[i],i));
+  if(q)return idx.length?idx.map(row).join(''):'<p class="ccNone">No country found. Try its name in English.</p>';
+  return idx.filter(i=>i<CC_TOP).map(row).join('')+'<p class="ccHead">All countries</p>'+idx.filter(i=>i>=CC_TOP).map(row).join('')}
+function ccOpen(){const m=$('ccSheet');m.classList.remove('hide');$('ccQ').value='';$('ccL').innerHTML=ccList('');$('ccL').scrollTop=0;setTimeout(()=>$('ccQ').focus(),50)}
+function ccClose(){$('ccSheet').classList.add('hide');$('ccBtn').focus()}
+$('ccBtn').onclick=ccOpen;
+$('ccQ').oninput=()=>{$('ccL').innerHTML=ccList($('ccQ').value);$('ccL').scrollTop=0};
+$('ccQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=$('ccL').querySelector('.ccRow');if(f)f.click()}if(e.key==='Escape')ccClose()};
+$('ccL').onclick=e=>{const r=e.target.closest('.ccRow');if(!r)return;$('cc').value=r.dataset.i;$('cc').onchange();ccClose();$('phone').focus()};
+$('ccSheet').onclick=e=>{if(e.target.id==='ccSheet'||e.target.id==='ccX')ccClose()};
+$('cc').onchange();
 /** Number as we store it: US/Canada "(407) 555-1234", everyone else "+44 7700900123". */
 /* "+354 6621159", never "+3546621159": Google Sheets drops the "+" from a bare number, and then it looks like a US number */
 function intl(d){if(d.startsWith('1'))return '+1 '+d.slice(1);const c=CC.map(x=>x[2].slice(1)).filter(Boolean).sort((a,b)=>b.length-a.length).find(c=>d.startsWith(c))||d.slice(0,3);return '+'+c+' '+d.slice(c.length)}
 function fullPhone(){const raw=$('phone').value.trim(),d=raw.replace(/\D/g,''),code=CC[$('cc').value][2];
   if(raw.startsWith('+'))return d.length>=8?intl(d):'';
-  if(!code)return d.length>=8?intl(d):'';   // "Other": number typed with its country code
   if(code==='+1'){const n=d.replace(/^1(?=\d{10}$)/,'');return n.length===10?`(${n.slice(0,3)}) ${n.slice(3,6)}-${n.slice(6)}`:''}
   return d.length>=6?code+' '+d.replace(/^0/,''):'';}
 
+/* Catches a slip like picking Australia for an Iceland number: the number's length doesn't fit the country picked */
+function phoneLenProblem(){const raw=$('phone').value.trim();if(raw.startsWith('+'))return '';
+  const c=CC[$('cc').value],L=c[3]||[];if(!L.length)return '';
+  let d=raw.replace(/\D/g,'');if(c[2]==='+1')d=d.replace(/^1(?=\d{10}$)/,'');else d=d.replace(/^0/,'');
+  if(L.indexOf(d.length)>=0)return '';
+  const want=L.length>1?L.slice(0,-1).join(', ')+' or '+L[L.length-1]:L[0];
+  return `Double-check your number? Mobile numbers in ${c[0]} (${c[2]}) have ${want} digits, and this one has ${d.length}. If you're not from ${c[0]}, tap your flag to change the country.`}
 /* ---------- moving between the 3 screens ---------- */
 let step=1;
 function go(n){step=n;[1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));document.querySelectorAll('#stepper li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('on',k===n);li.classList.toggle('fin',k<n);li.querySelector('i').innerHTML=k<n?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':k});window.scrollTo(0,0);if(EMBEDDED)parent.postMessage({ao:'top'},'*')}
@@ -496,6 +531,12 @@ function checkDetails(who){
   if(!sel.date||!sel.time){go(1);return null}
   if(name.split(' ').length<2){$('name').classList.add('bad');$('name').focus();$('err1').textContent=`Please add ${who} first and last name.`;return null}
   if(!phone){$('phone').classList.add('bad');$('phone').focus();$('err1').textContent=`Please check ${who} mobile number. The confirmation is texted there.`;return null}
+  const lenMsg=phoneLenProblem();
+  if(lenMsg&&phoneOk!==phone){$('phone').classList.add('bad');
+    $('err1').innerHTML=`${esc(lenMsg)} <span style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="ghost" style="flex:1;margin:0" id="pFix">Fix my number</button><button type="button" class="ghost" style="flex:1;margin:0" id="pOk">It's correct</button></span>`;
+    $('pFix').onclick=()=>{$('err1').textContent='';$('phone').focus()};
+    $('pOk').onclick=()=>{phoneOk=phone;$('phone').classList.remove('bad');$('err1').textContent='';$('toPay').click()};
+    return null}
   if(!/^\S+@\S+\.\S+$/.test(email)){$('email').classList.add('bad');$('email').focus();$('err1').textContent=`Please check ${who} email.`;return null}
   return {name,phone,email};
 }
