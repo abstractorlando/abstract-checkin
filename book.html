@@ -91,7 +91,9 @@
   .hide{display:none!important}
   .lock{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
   #pay{min-height:120px}
-  .phonerow{display:flex;gap:8px}.phonerow .ccBtn{flex:none;width:104px;font:600 16px Manrope;padding:0 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;margin:0}
+  .phonerow{display:flex;gap:8px}.sizeHint{margin:12px 0 0;font-size:14px;color:#6b5d56;text-align:center;line-height:1.45}
+  .cardNote{background:var(--soft);border-radius:12px;padding:10px 14px;text-align:left}
+  .phonerow .ccBtn{flex:none;width:104px;font:600 16px Manrope;padding:0 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;margin:0}
   .ccSheet{position:fixed;inset:0;background:rgba(30,20,16,.45);z-index:999;display:flex;align-items:flex-end;justify-content:center}
   .ccBox{background:#fff;width:100%;max-width:520px;height:82vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
   @media(min-width:700px){.ccSheet{align-items:center}.ccBox{border-radius:20px;height:70vh}}
@@ -191,6 +193,8 @@
           <button type="button" id="plus" aria-label="More guests">+</button>
           <div class="muted" id="sizeNote">artists</div>
         </div>
+        <p class="sizeHint" id="sizeHint">Everyone you book paints their own project.</p>
+        <p class="sizeHint cardNote hide" id="cardNote"></p>
         <div class="bigbox hide" id="bigParty"></div>
       </div>
       <div class="card">
@@ -412,7 +416,12 @@ function noCardGuess(){const n=AV&&AV.noCard;if(!n||GF||(AV.private)||!sel.date|
   return t-Date.now()>=n.hours*3600000}
 function reassureText(){if(GF)return;const r=$('reassure');if(r)r.textContent=noCardGuess()?'Takes about 30 seconds. No card needed.':'Takes about 30 seconds. Next, a card holds your spot. You won’t be charged to book.';
   const st=document.querySelector('#stepper li[data-s="3"] span');if(st)st.textContent=noCardGuess()?'Confirm':'Hold your spot'}
-function noCardHero(){const n=AV&&AV.noCard;if(!n||GF||AV.private||!$('pill1b'))return;$('pill1b').textContent='No card needed';$('pill1s').textContent=`Parties of 1 to ${n.maxSize}`}
+/* Top box and the note under "How many artists?" follow the party size: 1 to 4 = no card, 5+ = a card holds the spots */
+function noCardHero(){const n=AV&&AV.noCard;if(!n||GF||AV.private||!$('pill1b'))return;const big=size>n.maxSize;
+  $('pill1b').textContent=big?'Card holds spot':'No card needed';$('pill1s').textContent='$0 to book';
+  const c=$('cardNote');c.classList.toggle('hide',!big);
+  const st=document.querySelector('#stepper li[data-s="3"] span');if(st)st.textContent=big?'Hold your spot':'Confirm';
+  if(big)c.innerHTML=`<b>Groups of ${n.maxSize+1} or more save a card to hold their spots.</b> Nothing is charged to book. We're a small, family-owned studio with limited seats, and this helps us keep every one of them ready for you.`}
 function go(n){step=n;if(n===2)reassureText();noCardHero();[1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));document.querySelectorAll('#stepper li').forEach(li=>{const k=+li.dataset.s;li.classList.toggle('on',k===n);li.classList.toggle('fin',k<n);li.querySelector('i').innerHTML=k<n?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':k});window.scrollTo(0,0);if(EMBEDDED)parent.postMessage({ao:'top'},'*')}
 function shortDay(s){return dObj(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function visitLine(){return sel.date&&sel.time?`${shortDay(sel.date)} · ${sel.time} · ${size} guest${size>1?'s':''}`:''}
@@ -452,7 +461,7 @@ function setSize(n){
   if(size<max)$('bigParty').classList.add('hide');
   if(sel.time&&spotsLeft()<size)sel.time=null;
   if(sel.date&&!fits(AV&&AV.days.find(d=>d.date===sel.date)))sel.time=null;
-  renderNames();renderCal();renderTimes();
+  renderNames();renderCal();renderTimes();noCardHero();
 }
 $('minus').onclick=()=>setSize(size-1);
 $('plus').onclick=()=>{if(size<maxSize())return setSize(size+1);showBig()};
@@ -561,12 +570,12 @@ function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${
   if(noCardNow()){$('book').textContent='Confirm my spot';
     $('policyText').innerHTML=`<b>No card needed.</b> Nothing is charged to book.
     <ul class="pol"><li><b>Plans change?</b> Reschedule, change your party size or cancel anytime with the link we text you. Please let us know so another artist can take your spot.</li>
-    <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
+    <li>${size>1?`<b>Everyone booked paints their own project</b> (from $50 per guest), picked at the studio.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
   if(booking&&booking.noCard)$('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
     <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
     <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
-    <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`}
+    <li>${size>1?`<b>Everyone booked paints their own project</b> (from $50 per guest), picked at the studio.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`}
 /* PLUS1 (bring a friend, they paint free): only Wed/Thu/Fri, and only with 2 or more artists */
 function plus1Problem(note,date,size){
   if(!/\bplus\s*-?\s*(1|one)\b/i.test(note||''))return '';
