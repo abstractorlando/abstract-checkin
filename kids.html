@@ -243,7 +243,7 @@ $('plus').onclick=()=>{kids=Math.min(K.max,kids+1);if(kids===K.freeLoftAt&&!loft
 function show(n){['k1','k2','k3'].forEach((s,i)=>$(s).classList.toggle('hide',i!==n-1));window.scrollTo({top:0,behavior:'smooth'});if(EMBEDDED)parent.postMessage({ao:'scrollTop'},'*')}
 $('next1').onclick=()=>{if(!sel.time)return;
   $('sumTitle').textContent=`${kids} kids · ${niceDate(sel.date)} at ${sel.time}${loft?` · loft ${loft} h`:''}`;$('sum2').textContent=money(quote(kids,loft).total);
-  $('pol').innerHTML=`<li>Paid in full today. Everything above is included, and there's nothing to pay at the studio.</li>
+  $('pol').innerHTML=`<li>Paid in full today, and everything above is included. A kid who wants a different project at the studio just pays the difference.</li>
     <li><b>Every kid booked creates their own project</b>, picked at the studio.</li>
     <li><b>Free changes or a full refund up to ${K.freeChangeDays} days before</b> the party. After that, payments can't be refunded, but you can move the party once for $${K.rescheduleFee}.</li>
     <li>Adding kids is always welcome, just text us. Within ${K.freeChangeDays} days of the party, the number of kids can't go down.</li>
