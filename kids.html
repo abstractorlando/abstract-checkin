@@ -63,6 +63,8 @@
   .tot{width:100%;border-collapse:collapse;font-size:15px}
   .tot td{padding:5px 0}.tot td:last-child{text-align:right;white-space:nowrap}
   .tot .sv td{color:var(--save);font-weight:600}
+  .tot .hd td{text-align:left!important;padding:12px 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8b7f79}.tot tr:first-child td{padding-top:0}
+  .tot .tx td{border-top:1px solid var(--line);padding-top:9px}
   .tot .big td{border-top:2px solid var(--line);padding-top:10px;font-size:19px;font-weight:800}
   .saved{margin:10px 0 0;background:#e9f6ef;color:var(--save);border-radius:12px;padding:9px 12px;font-weight:700;font-size:14.5px;text-align:center}
   label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
@@ -187,15 +189,18 @@ let AV=null,K=null,kids=8,sel={date:null,time:null},loft=0,loftTouched=false,boo
 /* ---------- the price (same math as kidsQuote_ in Booking.gs) ---------- */
 function quote(n,h){const art=n*K.price,disc=n*(K.price-K.pkgPrice),loftFull=h*K.loftHour,loftFree=n>=K.freeLoftAt&&h>0?K.loftHour:0;
   const sub=art-disc+loftFull-loftFree,tax=Math.round(sub*K.tax*100)/100,gl=n*(K.glitter||0),grat=Math.round((art+loftFull+gl)*K.gratuity*100)/100;
-  return {art,disc,loftFull,loftFree,sub,tax,grat,total:Math.round((sub+tax+grat)*100)/100,save:disc+loftFree+n*(K.glitter||5)}}
-function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
+  return {art,disc,loftFull,loftFree,sub,tax,grat,total:Math.round((sub+tax+grat)*100)/100,save:disc+loftFree+n*(K.glitter||0)}}
+function totHtml(n,h){const q=quote(n,h),gl=n*(K.glitter||0);return `<table class="tot">
+  <tr class="hd"><td colspan="2">Full price</td></tr>
   <tr><td>${n} kids × $${K.price}</td><td>${money(q.art)}</td></tr>
-  <tr class="sv"><td>Party package ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
-  <tr class="sv"><td>Glitter for every kid ($${K.glitter||5} each)</td><td><s style="color:#8b7f79;font-weight:600;margin-right:6px">${money(n*(K.glitter||5))}</s>FREE</td></tr>
+  ${gl?`<tr><td>Glitter for every kid ($${K.glitter} each)</td><td>${money(gl)}</td></tr>`:''}
   ${h?`<tr><td>Loft, ${h} hour${h>1?'s':''} × $${K.loftHour}</td><td>${money(q.loftFull)}</td></tr>`:''}
+  <tr><td>Gratuity for our amazing team (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
+  <tr class="hd"><td colspan="2">Your party savings</td></tr>
+  <tr class="sv"><td>Party package ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
+  ${gl?`<tr class="sv"><td>Glitter included free</td><td>−${money(gl)}</td></tr>`:''}
   ${q.loftFree?`<tr class="sv"><td>First loft hour free (${K.freeLoftAt}+ kids)</td><td>−${money(q.loftFree)}</td></tr>`:''}
-  <tr><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
-  <tr><td>Gratuity for our amazing team (${Math.round(K.gratuity*100)}%)<small style="display:block;font-size:12.5px;color:#8b7f79">On the full price, before discounts</small></td><td>${money(q.grat)}</td></tr>
+  <tr class="tx"><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
   <tr class="big"><td>Total</td><td>${money(q.total)}</td></tr></table>
   <p class="saved">You're saving ${money(q.save)} with the party package</p>`}
 
