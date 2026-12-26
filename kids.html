@@ -121,7 +121,7 @@
     </div>
     <div class="card"><h2>Pick a day</h2><div id="cal"><p class="hint">Loading open days…</p></div></div>
     <div class="card"><h2>Pick a time</h2><div id="times" class="times"><p class="hint" style="margin:0">Pick a day first.</p></div></div>
-    <div class="card"><h2>Add the party loft?</h2><p class="hint" style="margin:-4px 0 12px">Your own upstairs room for cake, pizza and gifts, right after the art. $250 per hour.</p><div class="loft" id="loft"></div></div>
+    <div class="card"><h2>Add the party loft?</h2><p class="hint" style="margin:-4px 0 12px">A private space upstairs for cake, pizza, gifts or decorations, right after the art. It's for the kids who painted and their parents. $250 per hour.</p><div class="loft" id="loft"></div></div>
     <div class="card"><h2>Your total</h2><div id="tot1"></div></div>
     <div class="bar"><div class="err" id="err0"></div><button type="button" class="go" id="next1" disabled>Pick a day and time</button></div>
   </section>
@@ -193,7 +193,7 @@ function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
   ${h?`<tr><td>Loft, ${h} hour${h>1?'s':''} × $${K.loftHour}</td><td>${money(q.loftFull)}</td></tr>`:''}
   ${q.loftFree?`<tr class="sv"><td>First loft hour free (${K.freeLoftAt}+ kids)</td><td>−${money(q.loftFree)}</td></tr>`:''}
   <tr><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
-  <tr><td>Gratuity (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
+  <tr><td>Gratuity for our amazing team (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
   <tr class="big"><td>Total</td><td>${money(q.total)}</td></tr></table>
   <p class="saved">You're saving ${money(q.save)} with the party package</p>`}
 
@@ -252,7 +252,8 @@ $('next1').onclick=()=>{if(!sel.time)return;
   $('pol').innerHTML=`<li>Paid in full today, and everything above is included. A kid who wants a different project at the studio just pays the difference.</li>
     <li><b>Every kid booked creates their own project</b>, picked at the studio.</li>
     <li><b>Free changes or a full refund up to ${K.freeChangeDays} days before</b> the party. After that, payments can't be refunded, but you can move the party once for $${K.rescheduleFee}.</li>
-    <li>Adding kids is always welcome, just text us. Within ${K.freeChangeDays} days of the party, the number of kids can't go down.</li>
+    <li>Adding kids is always welcome, anytime with your party link. Within ${K.freeChangeDays} days of the party, the number of kids can't go down.</li>
+    ${loft?`<li><b>The loft is an extension of the art experience</b>, not a separate party rental. It's reserved for the kids who painted and the parents who came with them.</li>`:''}
     <li>Please arrive 10 minutes early. Parents are welcome to wait in the lobby${loft?' or the loft':''}.</li>`;
   show(2)};
 $('back1').onclick=()=>show(1);$('back2').onclick=()=>show(2);

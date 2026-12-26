@@ -803,7 +803,7 @@ function renderKids(){
   const active=b.status==='Confirmed'&&!b.past,kid=(b.guests||'').split(',')[0],canMove=k.freeChange||!k.moved;
   $('mCard').innerHTML=`<div class="sum"><span>Party for</span><b>${esc(kid||b.name)}</b></div>
     <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
-    <div class="sum"><span>Kids</span><b>${b.size}</b></div>${k.loft?`<div class="sum"><span>Loft</span><b>${k.loft} hour${k.loft>1?'s':''} after the art</b></div>`:''}
+    <div class="sum"><span>Kids</span><b>${b.size}</b></div>${k.loft?`<div class="sum"><span>Loft</span><b>${k.loft} hour${k.loft>1?'s':''} after the art</b></div>`:''}${k.loft?`<p class="muted" style="margin:8px 0 0">The loft is an extension of the art experience, not a separate party rental. It's reserved for the kids who painted and the parents who came with them.</p>`:''}
     <div class="sum"><span>${k.refunded?'Refunded':'Paid in full'}</span><b>${kMoney(k.total)}</b></div>
     <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Booked ✓'):b.status==='No-show'?'No-show':'Cancelled'}</b></div>
     ${active?calButtons(b.date,b.time,b.size,location.href):''}
