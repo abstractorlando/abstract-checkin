@@ -198,7 +198,7 @@ function totHtml(n,h){const q=quote(n,h),gl=n*(K.glitter||0);return `<table clas
   <tr><td>Gratuity for our amazing team (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
   <tr class="hd"><td colspan="2">Your party savings</td></tr>
   <tr class="sv"><td>Party package ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
-  ${gl?`<tr class="sv"><td>Glitter included free</td><td>−${money(gl)}</td></tr>`:''}
+  ${gl?`<tr class="sv"><td>Free glitter</td><td>−${money(gl)}</td></tr>`:''}
   ${q.loftFree?`<tr class="sv"><td>First loft hour free (${K.freeLoftAt}+ kids)</td><td>−${money(q.loftFree)}</td></tr>`:''}
   <tr class="tx"><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
   <tr class="big"><td>Total</td><td>${money(q.total)}</td></tr></table>
