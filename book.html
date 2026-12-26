@@ -816,9 +816,24 @@ function renderKids(){
       <div id="kBox"></div>`:''}`;
   if(!active)return;
   const box=$('kBox'),err=m=>{const e=box.querySelector('.err');if(e)e.textContent=m};
+  /* pay a change with another card: the saved one declined, or the parent just wants a different card */
+  async function payNew(what,a,save){
+    const w=box.querySelector('.kPay');if(!w)return;w.innerHTML='<p class="muted">Loading secure card form…</p>';
+    try{const r=await call('kidsNewCard',q.get('b'),q.get('t'),what,a);if(!stripe)stripe=Stripe(AV.publishable);
+      const el=stripe.elements({clientSecret:r.clientSecret,appearance:{theme:'stripe',variables:{colorPrimary:'#4a3730',fontFamily:'Manrope, system-ui, sans-serif',borderRadius:'12px'}}});
+      w.innerHTML='<div class="kPayEl" style="margin:12px 0"></div><button class="go kPayGo">Pay '+kMoney(r.amount)+'</button><p class="lock">🔒 Card secured by Stripe.</p>';
+      el.create('payment',{layout:'tabs',wallets:{applePay:'auto',googlePay:'auto'}}).mount(w.querySelector('.kPayEl'));
+      w.querySelector('.kPayGo').onclick=async e=>{const b=e.target;b.disabled=true;err('');
+        try{const {error,paymentIntent}=await stripe.confirmPayment({elements:el,redirect:'if_required',confirmParams:{return_url:location.href.split('#')[0]}});
+          if(error)throw new Error(error.message||'That card didn\'t go through. Please try another one.');
+          await save(paymentIntent.id)}catch(x){err(x.message);b.disabled=false}};
+      w.scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(x){w.innerHTML='';err(x.message)}}
+  const declined=m=>/KIDS_CARD_DECLINED/.test(m);
   if($('kMoveB'))$('kMoveB').onclick=()=>{kMove={date:null,time:null};drawMove()};
   if($('kSizeB'))$('kSizeB').onclick=()=>{kN=b.size;drawSize()};
   function fits(t,n){return n<K.privateAt?(t.left>=n||t.e):t.e}
+  const saveMove=async pi=>{mine=await call('rescheduleMyBooking',q.get('b'),q.get('t'),kMove.date,kMove.time,!k.freeChange,pi||'');kMove=null;renderMine();window.scrollTo(0,0);loadAvailability()};
   function drawMove(){
     const days=AV.days.filter(d=>d.times.some(t=>fits(t,b.size)&&!(d.date===b.date&&t.time===b.time)&&(t.lf||0)>=k.loft));
     const d=kMove.date&&days.find(x=>x.date===kMove.date);
@@ -826,14 +841,16 @@ function renderKids(){
       <select id="kDay" style="width:100%;font:600 16px Manrope;padding:12px;border-radius:12px;border:2px solid var(--line)"><option value="">Choose a day…</option>${days.map(x=>`<option value="${x.date}" ${kMove.date===x.date?'selected':''}>${esc(niceDate(x.date))}</option>`).join('')}</select>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${d?d.times.filter(t=>fits(t,b.size)&&(t.lf||0)>=k.loft&&!(d.date===b.date&&t.time===b.time)).map(t=>`<button type="button" class="ghost" data-t="${t.time}" style="flex:1;min-width:90px;margin:0;${kMove.time===t.time?'border-color:var(--mag);color:var(--mag)':''}">${t.time}</button>`).join(''):''}</div>
       ${!days.length?'<p class="muted">No open times fit your party right now. Text us at (689) 348-8239 and we\'ll help.</p>':''}
-      <p class="err"></p><button class="go" id="kMoveSave" ${kMove.time?'':'disabled'}>${k.freeChange?'Move my party':`Move my party for $${k.rescheduleFee}`}</button></div>`;
+      <p class="err"></p><button class="go" id="kMoveSave" ${kMove.time?'':'disabled'}>${k.freeChange?'Move my party':`Move my party for $${k.rescheduleFee}`}</button>
+      ${!k.freeChange&&kMove.time?'<button class="ghost" id="kMoveOther">Pay with a different card</button>':''}<div class="kPay"></div></div>`;
     $('kDay').onchange=e=>{kMove={date:e.target.value,time:null};drawMove()};
     box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{kMove.time=x.dataset.t;drawMove()});
     $('kMoveSave').onclick=async()=>{
       if(!k.freeChange&&!confirm(`Move your party to ${niceDate(kMove.date)} at ${kMove.time}?\n\nSince it's less than 7 days away, $${k.rescheduleFee} is charged right now to the card you paid with.\n\nThis is your one reschedule: after this, the party can't be moved again or refunded.`))return;
       $('kMoveSave').disabled=true;
-      try{mine=await call('rescheduleMyBooking',q.get('b'),q.get('t'),kMove.date,kMove.time,!k.freeChange);kMove=null;renderMine();window.scrollTo(0,0);loadAvailability()}
-      catch(e){err(e.message);$('kMoveSave').disabled=false}};
+      try{await saveMove('')}
+      catch(e){if(declined(e.message)){err('The card you paid with didn\'t go through. Enter another card below to finish moving your party.');payNew('reschedule','',saveMove)}else err(e.message);$('kMoveSave').disabled=false}};
+    if($('kMoveOther'))$('kMoveOther').onclick=()=>{if(confirm(`This is your one reschedule: after this, the party can't be moved again or refunded. Continue?`))payNew('reschedule','',saveMove)};
     box.scrollIntoView({behavior:'smooth',block:'start'});
   }
   function drawSize(){
@@ -841,11 +858,14 @@ function renderKids(){
     box.innerHTML=`<div class="card" style="margin-top:14px"><h2 style="font-size:17px;margin:0 0 10px">How many kids?</h2>
       <div style="display:flex;align-items:center;gap:14px"><button type="button" class="ghost" id="kM" style="width:54px;margin:0" ${kN<=min?'disabled':''}>−</button><b style="font-size:32px;min-width:44px;text-align:center">${kN}</b><button type="button" class="ghost" id="kP" style="width:54px;margin:0" ${kN>=K.max?'disabled':''}>+</button></div>
       <p class="muted" style="margin:10px 0 0">${kN===b.size?`Your party is ${b.size} kids now.${k.freeChange?'':' Within 7 days the number can\'t go down, but you can add kids.'}`:`New total ${kMoney(kQuote(kN,k.loft))}. ${diff>0?`We'll charge the difference of <b>${kMoney(diff)}</b> to the card you paid with.`:`We'll refund <b>${kMoney(-diff)}</b> to your card.`}`}</p>
-      ${diff>0?`<p class="muted" style="margin:6px 0 0">Tapping the button charges ${kMoney(diff)} right away.</p>`:''}<p class="err"></p><button class="go" id="kSizeSave" ${kN===b.size?'disabled':''}>${diff>0?`Add kids · pay ${kMoney(diff)}`:'Save'}</button></div>`;
+      ${diff>0?`<p class="muted" style="margin:6px 0 0">Tapping the button charges ${kMoney(diff)} right away to the card you paid with.</p>`:''}<p class="err"></p><button class="go" id="kSizeSave" ${kN===b.size?'disabled':''}>${diff>0?`Add kids · pay ${kMoney(diff)}`:'Save'}</button>
+      ${diff>0?'<button class="ghost" id="kSizeOther">Pay with a different card</button>':''}<div class="kPay"></div></div>`;
     $('kM').onclick=()=>{kN--;drawSize()};$('kP').onclick=()=>{kN++;drawSize()};
+    const saveSize=async pi=>{mine=await call('changeMySize',q.get('b'),q.get('t'),kN,true,pi||'');renderMine();window.scrollTo(0,0);loadAvailability()};
+    if($('kSizeOther'))$('kSizeOther').onclick=()=>payNew('add-kids',kN,saveSize);
     $('kSizeSave').onclick=async()=>{$('kSizeSave').disabled=true;
-      try{mine=await call('changeMySize',q.get('b'),q.get('t'),kN,diff>0);renderMine();window.scrollTo(0,0);loadAvailability()}
-      catch(e){err(e.message);$('kSizeSave').disabled=false}};
+      try{await saveSize('')}
+      catch(e){if(declined(e.message)){err('The card you paid with didn\'t go through. Enter another card below to finish.');payNew('add-kids',kN,saveSize)}else err(e.message);$('kSizeSave').disabled=false}};
     box.scrollIntoView({behavior:'smooth',block:'start'});
   }
   $('mCancel').onclick=async()=>{
