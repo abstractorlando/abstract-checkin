@@ -251,7 +251,7 @@ function show(n){['k1','k2','k3'].forEach((s,i)=>$(s).classList.toggle('hide',i!
 $('next1').onclick=()=>{if(!sel.time)return;
   $('sumTitle').textContent=`${kids} kids · ${niceDate(sel.date)} at ${sel.time}${loft?` · loft ${loft} h`:''}`;$('sum2').textContent=money(quote(kids,loft).total);
   $('pol').innerHTML=`<li><b>Paid in full today.</b> Everything above is included. If a kid wants a different project at the studio, you just pay the difference.</li>
-    <li><b>Every kid booked creates their own project.</b> </li>
+    <li><b>Every kid booked creates their own project.</b></li>
     <li><b>The party price is for painters ages 3 to 16.</b> Anyone over 16 who paints, parents included, pays regular price for their project at the studio.</li>
     <li><b>More than ${K.freeChangeDays} days before the party:</b> change the date, add or remove kids, or cancel for a full refund.</li>
     <li><b>Within ${K.freeChangeDays} days of the party:</b> no refunds. You can still add kids, and you can move the party one time for $${K.rescheduleFee}.</li>
