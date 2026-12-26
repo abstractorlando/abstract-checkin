@@ -34,7 +34,7 @@
   <h1>Know before you come</h1>
   <p>We can't wait to have you in the studio! Here's everything you need for an easy, happy visit.</p>
 </header>
-<main>
+<main id="mainGuide">
   <section class="card">
     <h2>Start planning your visit</h2>
     <p>Take a look at the full menu and start dreaming up what you'll create. From canvases to sculptures, there's something for everyone.</p>
@@ -75,5 +75,52 @@
 
   <p class="foot"><b>We can't wait to create with you!</b><br>The Abstract Orlando Team<br>12211 Regency Village Dr, Suite 11, Orlando FL 32821 &middot; <a href="https://maps.google.com/?q=Abstract+Orlando+12211+Regency+Village+Dr+Suite+11+Orlando+FL+32821" target="_blank" rel="noopener">Directions</a><br>Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a></p>
 </main>
+<main id="kidsMain" hidden>
+  <section class="card">
+    <h2>Pick their project</h2>
+    <p>Each kid picks a <b>12" x 16" canvas or a piggy bank sculpture</b> at the studio. Take a peek with the birthday kid so they can start dreaming up their colors.</p>
+    <div class="links">
+      <a href="https://www.abstractorlando.com/kids-creative-party#projects" target="_blank" rel="noopener">See the kids options</a>
+      <a href="https://cdn.filestackcontent.com/qJfAUAlSoaEH9fnEKEgA" target="_blank" rel="noopener">Color and palette guide</a>
+    </div>
+  </section>
+
+  <section class="card everyone">
+    <h2>Every kid booked creates their own project</h2>
+    <p>Each spot in your party is set up by our team with supplies and a project just for that kid. The party price is for painters <b>ages 3 to 16</b>. Anyone over 16 who paints, parents included, pays regular price for their project at the studio.</p>
+    <p style="margin-bottom:0">Fewer kids coming? <b>Change the number of kids</b> with your party link. It's free up to 7 days before the party.</p>
+  </section>
+
+  <section class="card">
+    <h2>Good to know</h2>
+    <ul class="list">
+      <li>Please arrive <b>10 minutes early</b> so the kids can put on aprons and pick their projects. We're in a plaza with plenty of free parking.</li>
+      <li>Your party is <b>already paid</b>, gratuity included. There's nothing to pay at the studio unless a kid picks a different project (just the difference) or an adult paints.</li>
+      <li>Every kid gets a snack, a juice box and glitter for their art. And yes, we sing to the birthday kid!</li>
+      <li>All our materials are non-toxic. Aprons and gloves are provided, but we recommend skipping long sleeves.</li>
+      <li>Our studio is reserved for the kids who are painting, so parents and family are welcome to wait in our lobby. Younger kids can have one adult with them if needed.</li>
+      <li>For everyone's comfort and safety, we're not able to accommodate infants or strollers in the studio.</li>
+      <li>Food isn't allowed in the studio, to protect the art. Added the <b>party loft</b>? Bring cake, pizza, gifts or decorations to enjoy there right after the art. The loft is reserved for the kids who painted and the parents who came with them.</li>
+      <li>Every piece gets a smooth matte finish and is <b>ready to pick up the next day</b>. Can't make it? We'll ship it anywhere in the contiguous U.S. for <b>$25 per piece</b>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Need to make a change?</h2>
+    <p><b>More than 7 days before the party:</b> change the date, add or remove kids, or cancel for a full refund with your party link.</p>
+    <p style="margin-bottom:0"><b>Within 7 days of the party:</b> no refunds. You can still add kids, and you can move the party one time for $100.</p>
+  </section>
+
+  <p class="foot"><b>We can't wait to celebrate with you!</b><br>The Abstract Orlando Team<br>12211 Regency Village Dr, Suite 11, Orlando FL 32821 &middot; <a href="https://maps.google.com/?q=Abstract+Orlando+12211+Regency+Village+Dr+Suite+11+Orlando+FL+32821" target="_blank" rel="noopener">Directions</a><br>Questions? Text us at <a href="sms:+16893488239">(689) 348-8239</a></p>
+</main>
+<script>
+if (/[?&]k=1/.test(location.search)) {
+  document.querySelector('main:not(#kidsMain)').hidden = true;
+  document.getElementById('kidsMain').hidden = false;
+  document.querySelector('.top h1').textContent = 'Your party: know before you come';
+  document.querySelector('.top p').textContent = 'We can\'t wait to celebrate with you! Here\'s everything you need for an easy, happy party.';
+  document.title = 'Your kids party: know before you come | Abstract Orlando';
+}
+</script>
 </body>
 </html>
