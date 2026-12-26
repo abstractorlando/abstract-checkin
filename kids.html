@@ -20,6 +20,11 @@
   .brand{font-weight:700;letter-spacing:.28em;font-size:13px;color:var(--brown)}
   .top h1{margin:10px 0 6px;font-size:clamp(28px,7vw,40px);line-height:1.12;font-weight:800;color:#17151f}
   .top p{margin:0 auto;font-size:16px;line-height:1.45;color:var(--muted);max-width:460px}
+  .priceBox{display:inline-block;margin-top:16px;background:#fff;border-radius:18px;padding:12px 26px 12px;box-shadow:0 4px 16px rgba(74,55,48,.08)}
+  .pb1{display:flex;align-items:baseline;justify-content:center;gap:7px}.pb1 b{font-size:34px;font-weight:800;color:#17151f;line-height:1}.pb1 span{font-size:16px;font-weight:600;color:#17151f}.pb1 s{font-size:16px;color:#8b7f79;margin-left:4px}
+  .pb2{margin-top:6px;font-size:13px;font-weight:700;color:var(--save)}
+  .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}.chips span{font-size:13px;font-weight:600;color:var(--brown);border:1.5px solid #e6ddd6;border-radius:999px;padding:5px 12px}
+  .inc.two{grid-template-columns:1fr 1fr;gap:12px 10px}.inc.two li{font-size:14px}
   .price{display:inline-flex;align-items:baseline;gap:8px;margin-top:12px;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 16px rgba(74,55,48,.07);font-weight:800;font-size:17px}
   .price s{color:#8b7f79;font-weight:600;font-size:15px}.price em{font-style:normal;color:var(--save);font-size:13px;font-weight:700}
   .card{background:#fff;border-radius:20px;padding:20px 18px;margin:0 0 14px;box-shadow:0 6px 24px rgba(74,55,48,.07)}
@@ -99,23 +104,24 @@
 <main>
   <div class="top">
     <div class="brand">ABSTRACT ORLANDO</div>
-    <h1 id="hTitle">Book the party</h1>
-    <p id="hSub">Pick the day, see your total, and you're done. We handle everything else.</p>
-    <div class="price" id="hPrice">$50 per kid <s>$75</s> <em>Save $25 per kid</em></div>
+    <h1 id="hTitle">Kids Art Party</h1>
+    <p id="hSub">Book online in a few minutes. We handle the art, the setup and the cleanup.</p>
+    <div class="priceBox" id="hPrice"><div class="pb1"><b>$50</b><span>per kid</span><s>$75</s></div><div class="pb2">Party package · Save $25 per kid</div></div>
+    <div class="chips"><span>Ages 4+</span><span>6 to 24 kids</span><span>1 hour of art</span></div>
   </div>
 
   <div id="flow">
   <section id="k1">
-    <div class="card"><h2>Everything's included</h2><ul class="inc" id="inc"></ul></div>
+    <div class="card"><h2>What's included</h2><ul class="inc two" id="inc"></ul></div>
     <div class="card">
       <h2>How many kids are painting?</h2>
       <div class="stepper"><button type="button" id="minus" aria-label="Fewer kids">−</button><div class="v" id="kids">8</div><button type="button" id="plus" aria-label="More kids">+</button><div class="muted">kids</div></div>
-      <p class="hint">Ages 4 and up. 6 to 24 kids. Every kid booked creates their own project.</p>
+      <p class="hint">Every kid you book creates their own project.</p>
       <div class="tag" id="privTag"></div>
     </div>
     <div class="card"><h2>Pick a day</h2><div id="cal"><p class="hint">Loading open days…</p></div></div>
     <div class="card"><h2>Pick a time</h2><div id="times" class="times"><p class="hint" style="margin:0">Pick a day first.</p></div></div>
-    <div class="card"><h2>Add the loft?</h2><p class="hint" style="margin:-4px 0 12px">Our upstairs loft is yours for cake, pizza and gifts right after the art. $250 per hour.</p><div class="loft" id="loft"></div></div>
+    <div class="card"><h2>Add the party loft?</h2><p class="hint" style="margin:-4px 0 12px">Your own upstairs room for cake, pizza and gifts, right after the art. $250 per hour.</p><div class="loft" id="loft"></div></div>
     <div class="card"><h2>Your total</h2><div id="tot1"></div></div>
     <div class="bar"><div class="err" id="err0"></div><button type="button" class="go" id="next1" disabled>Pick a day and time</button></div>
   </section>
@@ -183,13 +189,13 @@ function quote(n,h){const art=n*K.price,disc=n*(K.price-K.pkgPrice),loftFull=h*K
   return {art,disc,loftFull,loftFree,sub,tax,grat,total:Math.round((sub+tax+grat)*100)/100,save:disc+loftFree}}
 function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
   <tr><td>${n} kids × $${K.price}</td><td>${money(q.art)}</td></tr>
-  <tr class="sv"><td>Kids party discount ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
+  <tr class="sv"><td>Party package ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
   ${h?`<tr><td>Loft, ${h} hour${h>1?'s':''} × $${K.loftHour}</td><td>${money(q.loftFull)}</td></tr>`:''}
   ${q.loftFree?`<tr class="sv"><td>First loft hour free (${K.freeLoftAt}+ kids)</td><td>−${money(q.loftFree)}</td></tr>`:''}
   <tr><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
   <tr><td>Gratuity (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
   <tr class="big"><td>Total</td><td>${money(q.total)}</td></tr></table>
-  <p class="saved">You save ${money(q.save)} with the kids party package</p>`}
+  <p class="saved">You're saving ${money(q.save)} with the party package</p>`}
 
 /* ---------- what fits ---------- */
 const capOk=(t,n)=>n<K.privateAt?(t.left>=n||t.e?'shared':''):(t.e&&n<=K.max?'private':'');   // same rule as kidsFit_ in Booking.gs: an empty class takes any party; 16+ = private studio
@@ -200,7 +206,7 @@ function render(){
   if(sel.time){const t=(day(sel.date)||{times:[]}).times.find(x=>x.time===sel.time);if(!t||!capOk(t,kids))sel.time=null}
   if(sel.date&&!dayFits(day(sel.date)))sel.date=sel.time=null;
   const t=sel.time&&day(sel.date).times.find(x=>x.time===sel.time),mode=t?capOk(t,kids):(kids>=K.privateAt?'private':'');
-  $('privTag').textContent=kids>=K.privateAt?`${kids} kids qualifies for a private studio!`:'';$('privTag').classList.toggle('hide',kids<K.privateAt);
+  $('privTag').textContent=kids>=K.privateAt?`Qualifies for a private studio`:'';$('privTag').classList.toggle('hide',kids<K.privateAt);
   renderCal();renderTimes();renderLoft();
   $('tot1').innerHTML=totHtml(kids,loft);
   const ok=sel.date&&sel.time;$('next1').disabled=!ok;$('next1').textContent=ok?`Continue · ${money(quote(kids,loft).total)}`:'Pick a day and time';
@@ -222,7 +228,7 @@ function renderCal(){
 function renderTimes(){
   const W=$('times');if(!sel.date){W.innerHTML='<p class="hint" style="margin:0">Pick a day first.</p>';return}
   const ts=day(sel.date).times.filter(t=>capOk(t,kids));
-  W.innerHTML=ts.map(t=>`<button type="button" data-t="${t.time}" class="${sel.time===t.time?'on':''}">${t.time}<small>${capOk(t,kids)==='private'?'Qualifies for a private studio':'Studio shared with other guests'}</small></button>`).join('');
+  W.innerHTML=ts.map(t=>`<button type="button" data-t="${t.time}" class="${sel.time===t.time?'on':''}">${t.time}<small>${capOk(t,kids)==='private'?'Private studio':'Shared studio'}</small></button>`).join('');
   W.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.time=b.dataset.t;
     if(!loftTouched&&kids>=K.freeLoftAt)loft=Math.min(1,curLoftMax());render()});
 }
@@ -319,8 +325,8 @@ $('book').onclick=async()=>{
   let err=null;for(let i=0;i<3;i++){try{AV=await call('availability');err=null;break}catch(e){err=e}}
   if(err||!AV||!AV.kids){$('cal').innerHTML='<p class="hint">Online party booking is opening soon. Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we\'ll book it for you.</p>';return}
   K=AV.kids;kids=Math.max(K.min,Math.min(K.max,+new URLSearchParams(location.search).get('kids')||8));
-  $('inc').innerHTML=K.includes.map(x=>`<li>${esc(x)}</li>`).join('');
-  $('hPrice').innerHTML=`$${K.pkgPrice} per kid <s>$${K.price}</s> <em>Save $${K.price-K.pkgPrice} per kid</em>`;
+  $('inc').innerHTML=['1 hour of guided fluid art','A canvas or piggy bank, plus glitter','A snack and a juice box','Setup and cleanup by our team','A birthday song from our team','Ready to pick up the next day'].map(x=>`<li>${esc(x)}</li>`).join('');
+  $('hPrice').innerHTML=`<div class="pb1"><b>$${K.pkgPrice}</b><span>per kid</span><s>$${K.price}</s></div><div class="pb2">Party package · Save $${K.price-K.pkgPrice} per kid</div>`;
   render();
 })();
 </script>
