@@ -117,7 +117,7 @@
     <div class="card">
       <h2>How many kids are painting?</h2>
       <div class="stepper"><button type="button" id="minus" aria-label="Fewer kids">−</button><div class="v" id="kids">8</div><button type="button" id="plus" aria-label="More kids">+</button><div class="muted">kids</div></div>
-      <p class="hint">For kids ages 3 to 16. Every kid you book creates their own project. Parents can paint too at regular price, paid at the studio.</p>
+      <p class="hint">For kids ages 3 to 16. Every kid you book creates their own project. Anyone over 16 who paints pays regular price at the studio.</p>
       <div class="tag" id="privTag"></div>
     </div>
     <div class="card"><h2>Pick a day</h2><div id="cal"><p class="hint">Loading open days…</p></div></div>
@@ -251,7 +251,8 @@ function show(n){['k1','k2','k3'].forEach((s,i)=>$(s).classList.toggle('hide',i!
 $('next1').onclick=()=>{if(!sel.time)return;
   $('sumTitle').textContent=`${kids} kids · ${niceDate(sel.date)} at ${sel.time}${loft?` · loft ${loft} h`:''}`;$('sum2').textContent=money(quote(kids,loft).total);
   $('pol').innerHTML=`<li><b>Paid in full today.</b> Everything above is included. If a kid wants a different project at the studio, you just pay the difference.</li>
-    <li><b>Every kid booked creates their own project.</b> The kids party is for ages 3 to 16. Parents and other adults are welcome to paint too at regular price, paid at the studio.</li>
+    <li><b>Every kid booked creates their own project.</b> </li>
+    <li><b>The party price is for painters ages 3 to 16.</b> Anyone over 16 who paints, parents included, pays regular price for their project at the studio.</li>
     <li><b>More than ${K.freeChangeDays} days before the party:</b> change the date, add or remove kids, or cancel for a full refund.</li>
     <li><b>Within ${K.freeChangeDays} days of the party:</b> no refunds. You can still add kids, and you can move the party one time for $${K.rescheduleFee}.</li>
     <li><b>Make any change yourself</b> with your party link. It's in your confirmation text and email.</li>

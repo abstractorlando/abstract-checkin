@@ -2091,7 +2091,7 @@ function renderPickup(list){
 
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612252000';
+const BUILD='202612252130';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2715,7 +2715,7 @@ function renderArrivals(){
     const namesTag=nmiss>0?' <span class="tag NAMESW" title="We texted the booker for everyone\'s first names. They fill in on their own when they reply.">WAITING ON NAMES</span>':'';
     // kids party booked on the kids page: paid in full online (Booking.gs KIDS)
     const kp=/^kidsparty\b/.test(b.addons||'')?(()=>{const o={};String(b.addons).split(';').forEach(x=>{const i=x.indexOf('=');if(i>0)o[x.slice(0,i)]=x.slice(i+1)});
-      return ` <span class="tag KIDS">🎉 KIDS PARTY${+o.loft?' · LOFT '+o.loft+'H':''}</span> <span class="tag WINE">PAID ${o.refunded==='1'?'(REFUNDED)':'$'+((+o.total||0)/100).toFixed(2)}</span>`})():'';
+      return ` <span class="tag KIDS">🎉 KIDS PARTY · 16 &amp; UNDER${+o.loft?' · LOFT '+o.loft+'H':''}</span> <span class="tag WINE">PAID ${o.refunded==='1'?'(REFUNDED)':'$'+((+o.total||0)/100).toFixed(2)}</span>`})():'';
     const wine=!/wine/.test(b.addons||'')?'':/gwine/.test(b.addons)?' <span class="tag WINE">🍾 WINE · GIFTORY</span>':/\|paid\|/.test(b.addons)?' <span class="tag WINE">🍾 WINE PAID</span>':/refunded/.test(b.addons)?'':' <span class="tag WINE">🍾 WINE · collect $30</span>';
     const dep=!depText(b)?'':b.source==='Giftory'?`<span class="dep gf">${esc(depText(b))}</span>`:`<span class="dep${b.source==='FareHarbor'?' fh':''}">${/prepaid/.test(b.addons||'')?'':'💵 '}${esc(depText(b))}</span>`;
     const started=dateTime(b.date,b.time)+60*6e4<Date.now();
