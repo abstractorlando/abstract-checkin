@@ -192,7 +192,7 @@ function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
   <p class="saved">You save ${money(q.save)} with the kids party package</p>`}
 
 /* ---------- what fits ---------- */
-const capOk=(t,n)=>n<K.privateAt&&t.left>=n?'shared':(t.e&&n<=K.max?'private':'');
+const capOk=(t,n)=>n<K.privateAt?(t.left>=n?'shared':''):(t.e&&n<=K.max?'private':'');   // 16+ kids: the whole class time, if nobody else is booked
 const day=d=>AV.days.find(x=>x.date===d);
 const dayFits=d=>d.times.some(t=>capOk(t,kids));
 function render(){

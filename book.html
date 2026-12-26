@@ -792,24 +792,63 @@ function renderMine(){
     try{mine=await call('cancelMyBooking',q.get('b'),q.get('t'),!!b.late);['moveCard','mSizeCard'].forEach(c=>$(c).classList.add('hide'));renderMine()}catch(e){alert(e.message)}
   };
 }
-/* kids party (paid in full): details, what was paid, and cancel with the 7-day rule. Moving or adding kids is by text. */
+/* kids party (paid in full): details, what was paid, and the guest's own changes (Booking.gs KIDS rules) */
+const kMoney=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+function kQuote(n,h){const K=AV.kids,art=n*K.price,disc=n*(K.price-K.pkgPrice),lf=h*K.loftHour,free=n>=K.freeLoftAt&&h>0?K.loftHour:0,sub=art-disc+lf-free;
+  return Math.round((sub+Math.round(sub*K.tax*100)/100+Math.round((art+lf)*K.gratuity*100)/100)*100)/100}
+let kMove=null,kN=0;
 function renderKids(){
-  const b=mine,k=b.kids,qq=k.quote,q=new URLSearchParams(location.search),m=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0});
+  const b=mine,k=b.kids,q=new URLSearchParams(location.search),K=AV&&AV.kids;
   $('heroTitle').textContent='Your kids party';$('heroSub').textContent='Confirmation '+b.id;$('heroPills').innerHTML='';
-  const active=b.status==='Confirmed'&&!b.past,kid=(b.guests||'').split(',')[0];
+  const active=b.status==='Confirmed'&&!b.past,kid=(b.guests||'').split(',')[0],canMove=k.freeChange||!k.moved;
   $('mCard').innerHTML=`<div class="sum"><span>Party for</span><b>${esc(kid||b.name)}</b></div>
     <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
     <div class="sum"><span>Kids</span><b>${b.size}</b></div>${k.loft?`<div class="sum"><span>Loft</span><b>${k.loft} hour${k.loft>1?'s':''} after the art</b></div>`:''}
-    <div class="sum"><span>${k.refunded?'Refunded':'Paid in full'}</span><b>${m(k.total)}</b></div>
-    <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Booked ✓'):'Cancelled'}</b></div>
+    <div class="sum"><span>${k.refunded?'Refunded':'Paid in full'}</span><b>${kMoney(k.total)}</b></div>
+    <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Booked ✓'):b.status==='No-show'?'No-show':'Cancelled'}</b></div>
     ${active?calButtons(b.date,b.time,b.size,location.href):''}
     ${active?`<div class="policy">${k.freeChange?`<b>Free changes or a full refund until ${esc(k.freeUntil)}.</b> After that, payments can't be refunded, but you can move the party once for $${k.rescheduleFee}.`
-      :`<b>Your party is less than 7 days away,</b> so payments can't be refunded. You can still move it once for $${k.rescheduleFee}.`} Adding kids is always welcome.</div>
-      <a class="go" style="display:block;text-align:center;text-decoration:none" href="sms:+16893488239">Text us to move the party or add kids</a>
-      <button class="ghost" id="mCancel">Cancel the party</button>`:''}`;
+      :`<b>Your party is less than 7 days away,</b> so payments can't be refunded.${k.moved?' Your one move is used, so to change the date please text us.':` You can still move it once for $${k.rescheduleFee}.`}`} Adding kids is always welcome.</div>
+      ${canMove&&K?'<button class="go" id="kMoveB">Reschedule</button>':''}
+      ${K?'<button class="ghost" id="kSizeB">Change the number of kids</button>':''}
+      <button class="ghost" id="mCancel">Cancel the party</button>
+      <div id="kBox"></div>`:''}`;
   if(!active)return;
+  const box=$('kBox'),err=m=>{const e=box.querySelector('.err');if(e)e.textContent=m};
+  if($('kMoveB'))$('kMoveB').onclick=()=>{kMove={date:null,time:null};drawMove()};
+  if($('kSizeB'))$('kSizeB').onclick=()=>{kN=b.size;drawSize()};
+  function fits(t,n){return n<K.privateAt?t.left>=n:t.e}
+  function drawMove(){
+    const days=AV.days.filter(d=>d.times.some(t=>fits(t,b.size)&&!(d.date===b.date&&t.time===b.time)&&(t.lf||0)>=k.loft));
+    const d=kMove.date&&days.find(x=>x.date===kMove.date);
+    box.innerHTML=`<div class="card" style="margin-top:14px"><h2 style="font-size:17px;margin:0 0 10px">Pick a new day</h2>
+      <select id="kDay" style="width:100%;font:600 16px Manrope;padding:12px;border-radius:12px;border:2px solid var(--line)"><option value="">Choose a day…</option>${days.map(x=>`<option value="${x.date}" ${kMove.date===x.date?'selected':''}>${esc(niceDate(x.date))}</option>`).join('')}</select>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${d?d.times.filter(t=>fits(t,b.size)&&(t.lf||0)>=k.loft&&!(d.date===b.date&&t.time===b.time)).map(t=>`<button type="button" class="ghost" data-t="${t.time}" style="flex:1;min-width:90px;margin:0;${kMove.time===t.time?'border-color:var(--mag);color:var(--mag)':''}">${t.time}</button>`).join(''):''}</div>
+      ${!days.length?'<p class="muted">No open times fit your party right now. Text us at (689) 348-8239 and we\'ll help.</p>':''}
+      <p class="err"></p><button class="go" id="kMoveSave" ${kMove.time?'':'disabled'}>${k.freeChange?'Move my party':`Move my party for $${k.rescheduleFee}`}</button></div>`;
+    $('kDay').onchange=e=>{kMove={date:e.target.value,time:null};drawMove()};
+    box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{kMove.time=x.dataset.t;drawMove()});
+    $('kMoveSave').onclick=async()=>{
+      if(!k.freeChange&&!confirm(`Move your party to ${niceDate(kMove.date)} at ${kMove.time}?\n\nSince it's less than 7 days away, $${k.rescheduleFee} goes on the card you paid with. You can move it only once.`))return;
+      $('kMoveSave').disabled=true;
+      try{mine=await call('rescheduleMyBooking',q.get('b'),q.get('t'),kMove.date,kMove.time,!k.freeChange);kMove=null;renderMine();window.scrollTo(0,0);loadAvailability()}
+      catch(e){err(e.message);$('kMoveSave').disabled=false}};
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function drawSize(){
+    const min=k.freeChange?K.min:b.size,diff=Math.round((kQuote(kN,k.loft)-k.total)*100)/100;
+    box.innerHTML=`<div class="card" style="margin-top:14px"><h2 style="font-size:17px;margin:0 0 10px">How many kids?</h2>
+      <div style="display:flex;align-items:center;gap:14px"><button type="button" class="ghost" id="kM" style="width:54px;margin:0" ${kN<=min?'disabled':''}>−</button><b style="font-size:32px;min-width:44px;text-align:center">${kN}</b><button type="button" class="ghost" id="kP" style="width:54px;margin:0" ${kN>=K.max?'disabled':''}>+</button></div>
+      <p class="muted" style="margin:10px 0 0">${kN===b.size?`Your party is ${b.size} kids now.${k.freeChange?'':' Within 7 days the number can\'t go down, but you can add kids.'}`:`New total ${kMoney(kQuote(kN,k.loft))}. ${diff>0?`We'll charge the difference of <b>${kMoney(diff)}</b> to the card you paid with.`:`We'll refund <b>${kMoney(-diff)}</b> to your card.`}`}</p>
+      <p class="err"></p><button class="go" id="kSizeSave" ${kN===b.size?'disabled':''}>${diff>0?`Add kids · pay ${kMoney(diff)}`:'Save'}</button></div>`;
+    $('kM').onclick=()=>{kN--;drawSize()};$('kP').onclick=()=>{kN++;drawSize()};
+    $('kSizeSave').onclick=async()=>{$('kSizeSave').disabled=true;
+      try{mine=await call('changeMySize',q.get('b'),q.get('t'),kN,diff>0);renderMine();window.scrollTo(0,0);loadAvailability()}
+      catch(e){err(e.message);$('kSizeSave').disabled=false}};
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   $('mCancel').onclick=async()=>{
-    if(!confirm(k.freeChange?`Cancel the party?\n\nYou'll get a full refund of ${m(k.total)} to your card.`:`Cancel the party?\n\nIt's less than 7 days away, so the ${m(k.total)} payment can't be refunded. You could move it once for $${k.rescheduleFee} instead. Text us at (689) 348-8239.`))return;
+    if(!confirm(k.freeChange?`Cancel the party?\n\nYou'll get a full refund of ${kMoney(k.total)} to your card.`:`Cancel the party?\n\nIt's less than 7 days away, so the ${kMoney(k.total)} payment can't be refunded.${k.moved?'':` You could move it once for $${k.rescheduleFee} instead.`}`))return;
     try{mine=await call('cancelMyBooking',q.get('b'),q.get('t'),!k.freeChange);renderMine()}catch(e){alert(e.message==='KIDS_NO_REFUND'?'Your party is now less than 7 days away. Please try again to see what that means.':e.message)}
   };
 }
