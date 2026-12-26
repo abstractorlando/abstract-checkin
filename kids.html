@@ -24,7 +24,7 @@
   .pb1{display:flex;align-items:baseline;justify-content:center;gap:7px}.pb1 b{font-size:34px;font-weight:800;color:#17151f;line-height:1}.pb1 span{font-size:16px;font-weight:600;color:#17151f}.pb1 s{font-size:16px;color:#8b7f79;margin-left:4px}
   .pb2{margin-top:6px;font-size:13px;font-weight:700;color:var(--save)}
   .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}.chips span{font-size:13px;font-weight:600;color:var(--brown);border:1.5px solid #e6ddd6;border-radius:999px;padding:5px 12px}
-  .inc.two{grid-template-columns:1fr 1fr;gap:12px 10px}.inc.two li{font-size:14px}
+  .inc.two{grid-template-columns:1fr 1fr;gap:12px 10px}.inc.two li{font-size:14px}.inc.two li.wide{grid-column:1/-1;font-size:15px}.inc a{color:#c41660;font-weight:700;white-space:nowrap}
   .price{display:inline-flex;align-items:baseline;gap:8px;margin-top:12px;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 16px rgba(74,55,48,.07);font-weight:800;font-size:17px}
   .price s{color:#8b7f79;font-weight:600;font-size:15px}.price em{font-style:normal;color:var(--save);font-size:13px;font-weight:700}
   .card{background:#fff;border-radius:20px;padding:20px 18px;margin:0 0 14px;box-shadow:0 6px 24px rgba(74,55,48,.07)}
@@ -325,7 +325,8 @@ $('book').onclick=async()=>{
   let err=null;for(let i=0;i<3;i++){try{AV=await call('availability');err=null;break}catch(e){err=e}}
   if(err||!AV||!AV.kids){$('cal').innerHTML='<p class="hint">Online party booking is opening soon. Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we\'ll book it for you.</p>';return}
   K=AV.kids;kids=Math.max(K.min,Math.min(K.max,+new URLSearchParams(location.search).get('kids')||8));
-  $('inc').innerHTML=['1 hour of guided fluid art','A canvas or piggy bank, plus glitter','A snack and a juice box','Setup and cleanup by our team','A birthday song from our team','Ready to pick up the next day'].map(x=>`<li>${esc(x)}</li>`).join('');
+  const projUrl='https://www.abstractorlando.com/kids-creative-party#projects',inFrame=window.parent!==window;
+  $('inc').innerHTML=`<li class="wide"><span>Each kid picks a 12" x 16" canvas or a piggy bank sculpture from our kids options. <a href="${projUrl}" target="${inFrame?'_top':'_blank'}" rel="noopener">See the options</a></span></li>`+['1 hour of guided fluid art','Glitter for their art','A snack and a juice box','Setup and cleanup by our team','A birthday song from our team','Ready to pick up the next day'].map(x=>`<li>${esc(x)}</li>`).join('');
   $('hPrice').innerHTML=`<div class="pb1"><b>$${K.pkgPrice}</b><span>per kid</span><s>$${K.price}</s></div><div class="pb2">Party package · Save $${K.price-K.pkgPrice} per kid</div>`;
   render();
 })();
