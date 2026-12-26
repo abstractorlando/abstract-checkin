@@ -795,7 +795,7 @@ function renderMine(){
 /* kids party (paid in full): details, what was paid, and the guest's own changes (Booking.gs KIDS rules) */
 const kMoney=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 function kQuote(n,h){const K=AV.kids,art=n*K.price,disc=n*(K.price-K.pkgPrice),lf=h*K.loftHour,free=n>=K.freeLoftAt&&h>0?K.loftHour:0,sub=art-disc+lf-free;
-  return Math.round((sub+Math.round(sub*K.tax*100)/100+Math.round((art+lf)*K.gratuity*100)/100)*100)/100}
+  return Math.round((sub+Math.round(sub*K.tax*100)/100+Math.round((art+lf+n*(K.glitter||0))*K.gratuity*100)/100)*100)/100}
 let kMove=null,kN=0;
 function renderKids(){
   const b=mine,k=b.kids,q=new URLSearchParams(location.search),K=AV&&AV.kids;
