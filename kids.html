@@ -24,6 +24,7 @@
   .priceBox{display:inline-block;margin-top:16px;background:#fff;border-radius:18px;padding:12px 26px 12px;box-shadow:0 4px 16px rgba(74,55,48,.08)}
   .pb1{display:flex;align-items:baseline;justify-content:center;gap:7px}.pb1 b{font-size:34px;font-weight:800;color:#17151f;line-height:1}.pb1 span{font-size:16px;font-weight:600;color:#17151f}.pb1 s{font-size:16px;color:#8b7f79;margin-left:4px}
   .pb2{margin-top:6px;font-size:13px;font-weight:700;color:var(--save)}
+  .pb3{margin-top:6px;font-size:13px;font-weight:600;color:var(--muted);max-width:260px;margin-inline:auto;line-height:1.35}
   .chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}.chips span{font-size:13px;font-weight:600;color:var(--brown);border:1.5px solid #e6ddd6;border-radius:999px;padding:5px 12px}
   .inc.two{grid-template-columns:1fr 1fr;gap:12px 10px}.inc.two li{font-size:14px}.inc.two li.wide{grid-column:1/-1;font-size:15px}.inc a{color:#c41660;font-weight:700;white-space:nowrap}
   .price{display:inline-flex;align-items:baseline;gap:8px;margin-top:12px;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 16px rgba(74,55,48,.07);font-weight:800;font-size:17px}
@@ -109,7 +110,7 @@
     <div class="brand">ABSTRACT ORLANDO</div>
     <h1 id="hTitle">Kids Art Party</h1>
     <p id="hSub">Book online in a few minutes. We handle the art, the setup and the cleanup.</p>
-    <div class="priceBox" id="hPrice"><div class="pb1"><b>$50</b><span>per kid</span><s>$75</s></div><div class="pb2">Party package · Save $25 per kid</div></div>
+    <div class="priceBox" id="hPrice"><div class="pb1"><b>$50</b><span>per kid</span><s>$75</s></div><div class="pb2">Party package · Save $25 per kid</div><div class="pb3">A finished keepsake for every kid, and you don't lift a finger</div></div>
     <div class="chips"><span>Ages 3 to 16</span><span>6 to 24 kids</span><span>1 hour of art</span></div>
   </div>
 
@@ -340,7 +341,7 @@ $('book').onclick=async()=>{
   K=AV.kids;kids=Math.max(K.min,Math.min(K.max,+new URLSearchParams(location.search).get('kids')||K.min));
   const projUrl='https://www.abstractorlando.com/kids-creative-party#projects',inFrame=window.parent!==window;
   $('inc').innerHTML=`<li class="wide"><span>Each kid picks a 12" x 16" canvas or a piggy bank sculpture from our kids options. <a href="${projUrl}" target="${inFrame?'_top':'_blank'}" rel="noopener">See the options</a></span></li>`+['1 hour of guided fluid art','Glitter for their art','A snack and a juice box','Setup and cleanup by our team','A birthday song from our team','Ready to pick up the next day'].map(x=>`<li>${esc(x)}</li>`).join('');
-  $('hPrice').innerHTML=`<div class="pb1"><b>$${K.pkgPrice}</b><span>per kid</span><s>$${K.price}</s></div><div class="pb2">Party package · Save $${K.price-K.pkgPrice} per kid</div>`;
+  $('hPrice').innerHTML=`<div class="pb1"><b>$${K.pkgPrice}</b><span>per kid</span><s>$${K.price}</s></div><div class="pb2">Party package · Save $${K.price-K.pkgPrice} per kid</div><div class="pb3">A finished keepsake for every kid, and you don't lift a finger</div>`;
   render();
 })();
 </script>
