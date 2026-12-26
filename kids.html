@@ -108,7 +108,7 @@
     <h1 id="hTitle">Kids Art Party</h1>
     <p id="hSub">Book online in a few minutes. We handle the art, the setup and the cleanup.</p>
     <div class="priceBox" id="hPrice"><div class="pb1"><b>$50</b><span>per kid</span><s>$75</s></div><div class="pb2">Party package · Save $25 per kid</div></div>
-    <div class="chips"><span>Ages 4 to 16</span><span>6 to 24 kids</span><span>1 hour of art</span></div>
+    <div class="chips"><span>Ages 3 to 16</span><span>6 to 24 kids</span><span>1 hour of art</span></div>
   </div>
 
   <div id="flow">
@@ -117,7 +117,7 @@
     <div class="card">
       <h2>How many kids are painting?</h2>
       <div class="stepper"><button type="button" id="minus" aria-label="Fewer kids">−</button><div class="v" id="kids">8</div><button type="button" id="plus" aria-label="More kids">+</button><div class="muted">kids</div></div>
-      <p class="hint">For kids ages 4 to 16. Every kid you book creates their own project.</p>
+      <p class="hint">For kids ages 3 to 16. Every kid you book creates their own project. Parents can paint too at regular price, paid at the studio.</p>
       <div class="tag" id="privTag"></div>
     </div>
     <div class="card"><h2>Pick a day</h2><div id="cal"><p class="hint">Loading open days…</p></div></div>
@@ -251,7 +251,7 @@ function show(n){['k1','k2','k3'].forEach((s,i)=>$(s).classList.toggle('hide',i!
 $('next1').onclick=()=>{if(!sel.time)return;
   $('sumTitle').textContent=`${kids} kids · ${niceDate(sel.date)} at ${sel.time}${loft?` · loft ${loft} h`:''}`;$('sum2').textContent=money(quote(kids,loft).total);
   $('pol').innerHTML=`<li><b>Paid in full today.</b> Everything above is included. If a kid wants a different project at the studio, you just pay the difference.</li>
-    <li><b>Every kid booked creates their own project.</b> The kids party is for ages 4 to 16.</li>
+    <li><b>Every kid booked creates their own project.</b> The kids party is for ages 3 to 16. Parents and other adults are welcome to paint too at regular price, paid at the studio.</li>
     <li><b>More than ${K.freeChangeDays} days before the party:</b> change the date, add or remove kids, or cancel for a full refund.</li>
     <li><b>Within ${K.freeChangeDays} days of the party:</b> no refunds. You can still add kids, and you can move the party one time for $${K.rescheduleFee}.</li>
     <li><b>Make any change yourself</b> with your party link. It's in your confirmation text and email.</li>
@@ -291,7 +291,7 @@ $('toPay').onclick=async()=>{
   const lp=lenProblem();if(lp&&phoneOk!==phone){phoneOk=phone;$('phone').classList.add('bad');$('err1').textContent=lp+' If it\'s correct, tap Continue again.';return}
   if(!/^\S+@\S+\.\S+$/.test(email))return bad('email','Please check your email.');
   if(!kidName)return bad('kidName','Please add the birthday kid\'s name.');
-  const age=+$('age').value;if($('age').value.trim()&&(age<4||age>16))return bad('age','The kids party is for ages 4 to 16.');
+  const age=+$('age').value;if($('age').value.trim()&&(age<3||age>16))return bad('age','The kids party is for ages 3 to 16.');
   if(!$('agree').checked){$('err1').textContent='Please check the box to agree to the party policy.';return}
   const btn=$('toPay');btn.disabled=true;btn.textContent='One moment…';
   try{
