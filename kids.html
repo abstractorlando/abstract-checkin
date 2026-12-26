@@ -327,7 +327,7 @@ $('book').onclick=async()=>{
 (async()=>{
   let err=null;for(let i=0;i<3;i++){try{AV=await call('availability');err=null;break}catch(e){err=e}}
   if(err||!AV||!AV.kids){$('cal').innerHTML='<p class="hint">Online party booking is opening soon. Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we\'ll book it for you.</p>';return}
-  K=AV.kids;kids=Math.max(K.min,Math.min(K.max,+new URLSearchParams(location.search).get('kids')||8));
+  K=AV.kids;kids=Math.max(K.min,Math.min(K.max,+new URLSearchParams(location.search).get('kids')||K.min));
   const projUrl='https://www.abstractorlando.com/kids-creative-party#projects',inFrame=window.parent!==window;
   $('inc').innerHTML=`<li class="wide"><span>Each kid picks a 12" x 16" canvas or a piggy bank sculpture from our kids options. <a href="${projUrl}" target="${inFrame?'_top':'_blank'}" rel="noopener">See the options</a></span></li>`+['1 hour of guided fluid art','Glitter for their art','A snack and a juice box','Setup and cleanup by our team','A birthday song from our team','Ready to pick up the next day'].map(x=>`<li>${esc(x)}</li>`).join('');
   $('hPrice').innerHTML=`<div class="pb1"><b>$${K.pkgPrice}</b><span>per kid</span><s>$${K.price}</s></div><div class="pb2">Party package · Save $${K.price-K.pkgPrice} per kid</div>`;
