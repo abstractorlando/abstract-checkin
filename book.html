@@ -756,6 +756,7 @@ function renderMine(){
   if(mine&&mine.noCard)mine.late=false;   // no card saved, so no late fees: every change is free
   const b=mine,q=new URLSearchParams(location.search),fee=b.feePerGuest||AV.feePerGuest,h=AV.lateHours;
   if(b.status==='Needs card')return renderNeedCard();
+  if(b.kids)return renderKids();
   $('heroTitle').textContent='Your booking';$('heroSub').textContent='Confirmation '+b.id;$('heroPills').innerHTML='';
   const active=b.status==='Confirmed'&&!b.past;
   $('mCard').innerHTML=`<div class="sum"><span>Name</span><b>${esc(b.name)}</b></div>
@@ -789,6 +790,27 @@ function renderMine(){
     else if(b.giftory){if(!confirm('Cancel your booking?\n\nYour Giftory gift isn\'t lost. Contact support@giftory.com to use it for another visit.'))return}
     else if(!confirm(b.late?`Cancel your booking?\n\nYour class is less than ${h} hours away, so a late-cancel fee of $${b.fee} ($${fee} x ${b.size} guest${b.size>1?'s':''}) will be charged to the card you saved.`:'Cancel your booking? Nothing will be charged.'))return;
     try{mine=await call('cancelMyBooking',q.get('b'),q.get('t'),!!b.late);['moveCard','mSizeCard'].forEach(c=>$(c).classList.add('hide'));renderMine()}catch(e){alert(e.message)}
+  };
+}
+/* kids party (paid in full): details, what was paid, and cancel with the 7-day rule. Moving or adding kids is by text. */
+function renderKids(){
+  const b=mine,k=b.kids,qq=k.quote,q=new URLSearchParams(location.search),m=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0});
+  $('heroTitle').textContent='Your kids party';$('heroSub').textContent='Confirmation '+b.id;$('heroPills').innerHTML='';
+  const active=b.status==='Confirmed'&&!b.past,kid=(b.guests||'').split(',')[0];
+  $('mCard').innerHTML=`<div class="sum"><span>Party for</span><b>${esc(kid||b.name)}</b></div>
+    <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
+    <div class="sum"><span>Kids</span><b>${b.size}</b></div>${k.loft?`<div class="sum"><span>Loft</span><b>${k.loft} hour${k.loft>1?'s':''} after the art</b></div>`:''}
+    <div class="sum"><span>${k.refunded?'Refunded':'Paid in full'}</span><b>${m(k.total)}</b></div>
+    <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Booked ✓'):'Cancelled'}</b></div>
+    ${active?calButtons(b.date,b.time,b.size,location.href):''}
+    ${active?`<div class="policy">${k.freeChange?`<b>Free changes or a full refund until ${esc(k.freeUntil)}.</b> After that, payments can't be refunded, but you can move the party once for $${k.rescheduleFee}.`
+      :`<b>Your party is less than 7 days away,</b> so payments can't be refunded. You can still move it once for $${k.rescheduleFee}.`} Adding kids is always welcome.</div>
+      <a class="go" style="display:block;text-align:center;text-decoration:none" href="sms:+16893488239">Text us to move the party or add kids</a>
+      <button class="ghost" id="mCancel">Cancel the party</button>`:''}`;
+  if(!active)return;
+  $('mCancel').onclick=async()=>{
+    if(!confirm(k.freeChange?`Cancel the party?\n\nYou'll get a full refund of ${m(k.total)} to your card.`:`Cancel the party?\n\nIt's less than 7 days away, so the ${m(k.total)} payment can't be refunded. You could move it once for $${k.rescheduleFee} instead. Text us at (689) 348-8239.`))return;
+    try{mine=await call('cancelMyBooking',q.get('b'),q.get('t'),!k.freeChange);renderMine()}catch(e){alert(e.message==='KIDS_NO_REFUND'?'Your party is now less than 7 days away. Please try again to see what that means.':e.message)}
   };
 }
 let newSize=1;
