@@ -185,18 +185,20 @@ const p2=n=>String(n).padStart(2,'0');
 let AV=null,K=null,kids=8,sel={date:null,time:null},loft=0,loftTouched=false,booking=null,stripe=null,elements=null,holdT=null;
 
 /* ---------- the price (same math as kidsQuote_ in Booking.gs) ---------- */
+const GLITTER=5;   // glitter is normally $5 per kid; included free with the party (shown in the total, not charged)
 function quote(n,h){const art=n*K.price,disc=n*(K.price-K.pkgPrice),loftFull=h*K.loftHour,loftFree=n>=K.freeLoftAt&&h>0?K.loftHour:0;
   const sub=art-disc+loftFull-loftFree,tax=Math.round(sub*K.tax*100)/100,grat=Math.round((art+loftFull)*K.gratuity*100)/100;
   return {art,disc,loftFull,loftFree,sub,tax,grat,total:Math.round((sub+tax+grat)*100)/100,save:disc+loftFree}}
 function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
   <tr><td>${n} kids × $${K.price}</td><td>${money(q.art)}</td></tr>
   <tr class="sv"><td>Party package ($${K.price-K.pkgPrice} off each kid)</td><td>−${money(q.disc)}</td></tr>
+  <tr class="sv"><td>Glitter for every kid ($${GLITTER} each)</td><td><s style="color:#8b7f79;font-weight:600;margin-right:6px">${money(n*GLITTER)}</s>FREE</td></tr>
   ${h?`<tr><td>Loft, ${h} hour${h>1?'s':''} × $${K.loftHour}</td><td>${money(q.loftFull)}</td></tr>`:''}
   ${q.loftFree?`<tr class="sv"><td>First loft hour free (${K.freeLoftAt}+ kids)</td><td>−${money(q.loftFree)}</td></tr>`:''}
   <tr><td>Sales tax (${(K.tax*100).toFixed(1)}%)</td><td>${money(q.tax)}</td></tr>
   <tr><td>Gratuity for our amazing team (${Math.round(K.gratuity*100)}%)</td><td>${money(q.grat)}</td></tr>
   <tr class="big"><td>Total</td><td>${money(q.total)}</td></tr></table>
-  <p class="saved">You're saving ${money(q.save)} with the party package</p>`}
+  <p class="saved">You're saving ${money(q.save+n*GLITTER)} with the party package</p>`}
 
 /* ---------- what fits ---------- */
 const capOk=(t,n)=>n<K.privateAt?(t.left>=n||t.e?'shared':''):(t.e&&n<=K.max?'private':'');   // same rule as kidsFit_ in Booking.gs: an empty class takes any party; 16+ = private studio
