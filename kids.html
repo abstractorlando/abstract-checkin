@@ -192,7 +192,7 @@ function totHtml(n,h){const q=quote(n,h);return `<table class="tot">
   <p class="saved">You save ${money(q.save)} with the kids party package</p>`}
 
 /* ---------- what fits ---------- */
-const capOk=(t,n)=>n<K.privateAt?(t.left>=n?'shared':''):(t.e&&n<=K.max?'private':'');   // 16+ kids: the whole class time, if nobody else is booked
+const capOk=(t,n)=>n<K.privateAt?(t.left>=n||t.e?'shared':''):(t.e&&n<=K.max?'private':'');   // same rule as kidsFit_ in Booking.gs: an empty class takes any party; 16+ = private studio
 const day=d=>AV.days.find(x=>x.date===d);
 const dayFits=d=>d.times.some(t=>capOk(t,kids));
 function render(){
@@ -200,7 +200,7 @@ function render(){
   if(sel.time){const t=(day(sel.date)||{times:[]}).times.find(x=>x.time===sel.time);if(!t||!capOk(t,kids))sel.time=null}
   if(sel.date&&!dayFits(day(sel.date)))sel.date=sel.time=null;
   const t=sel.time&&day(sel.date).times.find(x=>x.time===sel.time),mode=t?capOk(t,kids):(kids>=K.privateAt?'private':'');
-  $('privTag').textContent=kids>=K.privateAt?`${kids} kids: the studio is all yours for the party!`:'';$('privTag').classList.toggle('hide',kids<K.privateAt);
+  $('privTag').textContent=kids>=K.privateAt?`${kids} kids qualifies for a private studio!`:'';$('privTag').classList.toggle('hide',kids<K.privateAt);
   renderCal();renderTimes();renderLoft();
   $('tot1').innerHTML=totHtml(kids,loft);
   const ok=sel.date&&sel.time;$('next1').disabled=!ok;$('next1').textContent=ok?`Continue · ${money(quote(kids,loft).total)}`:'Pick a day and time';
@@ -222,7 +222,7 @@ function renderCal(){
 function renderTimes(){
   const W=$('times');if(!sel.date){W.innerHTML='<p class="hint" style="margin:0">Pick a day first.</p>';return}
   const ts=day(sel.date).times.filter(t=>capOk(t,kids));
-  W.innerHTML=ts.map(t=>`<button type="button" data-t="${t.time}" class="${sel.time===t.time?'on':''}">${t.time}<small>${capOk(t,kids)==='private'?'Studio all yours':'With other artists'}</small></button>`).join('');
+  W.innerHTML=ts.map(t=>`<button type="button" data-t="${t.time}" class="${sel.time===t.time?'on':''}">${t.time}<small>${capOk(t,kids)==='private'?'Qualifies for a private studio':'Studio shared with other guests'}</small></button>`).join('');
   W.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.time=b.dataset.t;
     if(!loftTouched&&kids>=K.freeLoftAt)loft=Math.min(1,curLoftMax());render()});
 }

@@ -808,7 +808,8 @@ function renderKids(){
     <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Booked ✓'):b.status==='No-show'?'No-show':'Cancelled'}</b></div>
     ${active?calButtons(b.date,b.time,b.size,location.href):''}
     ${active?`<div class="policy">${k.freeChange?`<b>Free changes or a full refund until ${esc(k.freeUntil)}.</b> After that, payments can't be refunded, but you can move the party once for $${k.rescheduleFee}.`
-      :`<b>Your party is less than 7 days away,</b> so payments can't be refunded.${k.moved?' Your one move is used, so to change the date please text us.':` You can still move it once for $${k.rescheduleFee}.`}`} Adding kids is always welcome.</div>
+      :k.moved?`<b>You've already used your one reschedule.</b> Since your party is less than 7 days away, it can't be moved again or refunded. If you can't make it, the payment is forfeited.`
+      :`<b>Your party is less than 7 days away,</b> so payments can't be refunded. You can move it one time for $${k.rescheduleFee}. After that, it can't be moved again.`} Adding kids is always welcome.</div>
       ${canMove&&K?'<button class="go" id="kMoveB">Reschedule</button>':''}
       ${K?'<button class="ghost" id="kSizeB">Change the number of kids</button>':''}
       <button class="ghost" id="mCancel">Cancel the party</button>
@@ -817,7 +818,7 @@ function renderKids(){
   const box=$('kBox'),err=m=>{const e=box.querySelector('.err');if(e)e.textContent=m};
   if($('kMoveB'))$('kMoveB').onclick=()=>{kMove={date:null,time:null};drawMove()};
   if($('kSizeB'))$('kSizeB').onclick=()=>{kN=b.size;drawSize()};
-  function fits(t,n){return n<K.privateAt?t.left>=n:t.e}
+  function fits(t,n){return n<K.privateAt?(t.left>=n||t.e):t.e}
   function drawMove(){
     const days=AV.days.filter(d=>d.times.some(t=>fits(t,b.size)&&!(d.date===b.date&&t.time===b.time)&&(t.lf||0)>=k.loft));
     const d=kMove.date&&days.find(x=>x.date===kMove.date);
@@ -829,7 +830,7 @@ function renderKids(){
     $('kDay').onchange=e=>{kMove={date:e.target.value,time:null};drawMove()};
     box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{kMove.time=x.dataset.t;drawMove()});
     $('kMoveSave').onclick=async()=>{
-      if(!k.freeChange&&!confirm(`Move your party to ${niceDate(kMove.date)} at ${kMove.time}?\n\nSince it's less than 7 days away, $${k.rescheduleFee} goes on the card you paid with. You can move it only once.`))return;
+      if(!k.freeChange&&!confirm(`Move your party to ${niceDate(kMove.date)} at ${kMove.time}?\n\nSince it's less than 7 days away, $${k.rescheduleFee} is charged right now to the card you paid with.\n\nThis is your one reschedule: after this, the party can't be moved again or refunded.`))return;
       $('kMoveSave').disabled=true;
       try{mine=await call('rescheduleMyBooking',q.get('b'),q.get('t'),kMove.date,kMove.time,!k.freeChange);kMove=null;renderMine();window.scrollTo(0,0);loadAvailability()}
       catch(e){err(e.message);$('kMoveSave').disabled=false}};
@@ -840,7 +841,7 @@ function renderKids(){
     box.innerHTML=`<div class="card" style="margin-top:14px"><h2 style="font-size:17px;margin:0 0 10px">How many kids?</h2>
       <div style="display:flex;align-items:center;gap:14px"><button type="button" class="ghost" id="kM" style="width:54px;margin:0" ${kN<=min?'disabled':''}>−</button><b style="font-size:32px;min-width:44px;text-align:center">${kN}</b><button type="button" class="ghost" id="kP" style="width:54px;margin:0" ${kN>=K.max?'disabled':''}>+</button></div>
       <p class="muted" style="margin:10px 0 0">${kN===b.size?`Your party is ${b.size} kids now.${k.freeChange?'':' Within 7 days the number can\'t go down, but you can add kids.'}`:`New total ${kMoney(kQuote(kN,k.loft))}. ${diff>0?`We'll charge the difference of <b>${kMoney(diff)}</b> to the card you paid with.`:`We'll refund <b>${kMoney(-diff)}</b> to your card.`}`}</p>
-      <p class="err"></p><button class="go" id="kSizeSave" ${kN===b.size?'disabled':''}>${diff>0?`Add kids · pay ${kMoney(diff)}`:'Save'}</button></div>`;
+      ${diff>0?`<p class="muted" style="margin:6px 0 0">Tapping the button charges ${kMoney(diff)} right away.</p>`:''}<p class="err"></p><button class="go" id="kSizeSave" ${kN===b.size?'disabled':''}>${diff>0?`Add kids · pay ${kMoney(diff)}`:'Save'}</button></div>`;
     $('kM').onclick=()=>{kN--;drawSize()};$('kP').onclick=()=>{kN++;drawSize()};
     $('kSizeSave').onclick=async()=>{$('kSizeSave').disabled=true;
       try{mine=await call('changeMySize',q.get('b'),q.get('t'),kN,diff>0);renderMine();window.scrollTo(0,0);loadAvailability()}
