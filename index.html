@@ -607,8 +607,12 @@
   <!-- FIND -->
   <section id="vFind" class="hide">
     <div class="card">
+      <div class="chips" style="margin-bottom:10px"><button id="puF_find" class="on" onclick="puMode('find')">Search</button><button id="puF_today" onclick="puMode('today')">Picked up today</button></div>
+      <div id="puFindBox">
       <label class="l" for="q">Pickup: search by name, phone or email</label>
       <input id="q" type="search" placeholder="Name, phone or email…" oninput="debFind()" onsearch="debFind()" autocomplete="off">
+      </div>
+      <div id="puTodayBox" class="hide"><label class="l" for="puDay">Pieces marked picked up on</label><input id="puDay" type="date" onchange="loadPickedDay()"></div>
       <datalist id="pieceTypes"></datalist>
     </div>
     <div id="findList"></div>
@@ -2034,7 +2038,7 @@ async function undoCheckIn(id){
     patchView(l=>{for(let i=l.length-1;i>=0;i--)if(l[i].partyId===id)l.splice(i,1)});loadArrivals(true)}
   catch(e){toast(e.message||'Could not undo',6000);refreshView()}
 }
-function refreshView(){if(!$('vToday').classList.contains('hide'))loadDay();else if(!$('vFind').classList.contains('hide'))find()}
+function refreshView(){if(!$('vToday').classList.contains('hide'))loadDay();else if(!$('vFind').classList.contains('hide')){PUMODE==='today'?loadPickedDay():find()}}
 let dayData=[];
 let ciT;function debCi(){clearTimeout(ciT);ciT=setTimeout(ciSearch,300)}
 async function ciSearch(){const q=$('ciQ').value.trim();if(q.length<2){loadDay();return}
@@ -2089,9 +2093,29 @@ function renderPickup(list){
       <div id="sf_${f.partyId}"></div></div>`}).join(''):'<p class="muted">No checked-in party found with that name.</p>';
 }
 
+/* Pickup tab "Picked up today": the list to match against the paper vault tickets at closing.
+   Any ticket in hand that isn't on this list wasn't marked picked up: search it and mark it. */
+let PUMODE='find';
+function puMode(m){PUMODE=m;['find','today'].forEach(k=>$('puF_'+k).classList.toggle('on',k===m));
+  $('puFindBox').classList.toggle('hide',m!=='find');$('puTodayBox').classList.toggle('hide',m!=='today');
+  if(m==='today'){if(!$('puDay').value)$('puDay').value=today();loadPickedDay()}else{$('findList').innerHTML='';find()}}
+async function loadPickedDay(){const d=$('puDay').value||today();
+  $('findList').innerHTML='<p class="muted">Loading…</p>';
+  try{const L=await call('pickedUpDay',d);if(PUMODE!=='today'||($('puDay').value||today())!==d)return;
+    const pick=L.map(p=>Object.assign({},p,{items:p.items.filter(i=>i.how==='pickup')})).filter(p=>p.items.length);
+    const other=L.map(p=>Object.assign({},p,{items:p.items.filter(i=>i.how!=='pickup')})).filter(p=>p.items.length);
+    const n=pick.reduce((a,p)=>a+p.items.length,0);
+    const t=iso=>{const x=new Date(iso);return isNaN(x)?'':x.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+    const row=p=>`<div class="party" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:19px">${esc(p.name)}</b><span class="muted" style="font-size:14px;white-space:nowrap">${esc(t(p.items[0].at))}</span></div>
+      ${p.items.map(i=>`<div class="pcs"><span class="loc"${i.how==='ship'?' style="background:#0e7c86"':i.how==='donated'?' style="background:#6b6878"':''}>${esc(i.how==='ship'?'SHIP':i.how==='donated'?'DONATED':i.shelf||'—')}</span><span><b>${esc(i.project||'Piece')}</b>${i.who?` <span class="muted">· ${esc(i.who)}</span>`:''}</span></div>`).join('')}</div>`;
+    $('findList').innerHTML=`<div class="card" style="padding:12px 16px"><b style="font-size:18px">${pick.length} pickup${pick.length===1?'':'s'} · ${n} piece${n===1?'':'s'}</b>
+      <p class="muted" style="margin:4px 0 0;font-size:14px">Match your vault tickets to this list. Any ticket that isn't here wasn't marked picked up: tap Search, find the guest and mark it.</p></div>`+
+      (pick.length?pick.map(row).join(''):'<p class="muted">Nothing marked picked up on this day yet.</p>')+
+      (other.length?`<p class="muted" style="margin:14px 0 6px"><b>Also moved off the shelf</b> (shipped or donated)</p>`+other.map(row).join(''):'');
+  }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612252205';
+const BUILD='202612301712';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
