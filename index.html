@@ -2122,7 +2122,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612301723';
+const BUILD='202612311234';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -3065,7 +3065,9 @@ function editParty(k){
     <label class="l">Reservation name</label><input id="epName" value="${esc(b.reservation)}">
     <div class="row" style="margin-top:10px"><div><label class="l">Mobile</label><input id="epPhone" type="tel" value="${esc(b.phone)}"></div>
       <div><label class="l">Email</label><input id="epEmail" type="email" value="${esc(b.email)}" autocapitalize="off"></div></div>
-    <label class="l" style="margin-top:12px">Artists</label>
+    <label class="l" style="margin-top:12px">Artists · <a href="#" style="color:var(--teal);font-weight:600" onclick="$('epPasteBox').classList.toggle('hide');$('epPaste').focus();return false">Paste a list</a></label>
+    <div id="epPasteBox" class="hide" style="margin-bottom:8px"><textarea id="epPaste" rows="5" placeholder="Paste names, one per line" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="epPasteNames()"></textarea>
+      <p class="muted" style="font-size:13px;margin:4px 0 0">The artist count updates to match the list.</p></div>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
       <button type="button" class="btn ghost small" style="width:44px" onclick="epSize(-1)">−</button><b id="epN" style="font-size:22px;min-width:28px;text-align:center">${b.size}</b>
       <button type="button" class="btn ghost small" style="width:44px" onclick="epSize(1)">+</button><span class="muted" id="epHint" style="font-size:14px"></span></div>
@@ -3081,6 +3083,9 @@ function epRender(n){const m=$('epModal'),cur=[...m.querySelectorAll('#epList in
 /* × on a name: remove that one artist and lower the party size by 1 */
 function epRemove(i){const m=$('epModal'),cur=[...m.querySelectorAll('#epList input')].map(x=>x.value);if(cur.length<2)return;
   cur.splice(i,1);m._names=cur.concat(m._names.slice(cur.length+1));$('epList').innerHTML='';epRender(cur.length)}
+/* Paste a list (e.g. names from an email): one name per line, numbers like "1." are dropped, count follows the list */
+function epPasteNames(){const m=$('epModal'),L=$('epPaste').value.split(/\n|;|\t/).map(x=>x.replace(/^\s*\d+[.)]\s*/,'').replace(/^[-•*]\s*/,'').trim()).filter(Boolean);if(!L.length)return;
+  const n=Math.min(60,L.length);m._names=L.slice(0,n);$('epList').innerHTML='';epRender(n)}
 function epSize(d){const n=Math.max(1,+$('epN').textContent+d);epRender(n)}
 async function saveParty(force){
   const m=$('epModal'),b=bookingByKey(m.dataset.k);if(!b)return;
