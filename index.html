@@ -2122,7 +2122,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612311234';
+const BUILD='202612311236';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2411,7 +2411,7 @@ function openAddBooking(date,time){
     <label class="l" style="margin-top:12px">Number of guests</label>
     <div class="stp"><button type="button" onclick="abStep(-1)" aria-label="Fewer guests">−</button><b id="abSizeV">2</b><button type="button" onclick="abStep(1)" aria-label="More guests">+</button><input type="hidden" id="abSize" value="2"></div>
     <label class="l" style="margin-top:10px">Artist names <span class="muted">(first names)</span> · <a href="#" style="color:var(--teal);font-weight:600" onclick="$('abPasteBox').classList.toggle('hide');$('abPaste').focus();return false">Paste a list</a></label>
-    <div id="abPasteBox" class="hide" style="margin-bottom:8px"><textarea id="abPaste" rows="5" placeholder="Paste names, one per line" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="abPasteNames()"></textarea>
+    <div id="abPasteBox" class="hide" style="margin-bottom:8px"><textarea id="abPaste" rows="5" placeholder="Paste names, one per line or separated by commas" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="abPasteNames()"></textarea>
       <p class="muted" style="font-size:13px;margin:4px 0 0">The guest count updates to match the list.</p></div>
     <div id="abNames" class="abn"></div>
     <label class="l" style="margin-top:10px">Note <span class="muted">(optional, only staff see this)</span></label><textarea id="abNote" rows="3" placeholder="e.g. Booked their next visit at checkout" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight+4,320)+'px'" style="width:100%;font:500 17px/1.45 Poppins;padding:12px 14px;border:2px solid var(--line);border-radius:12px;resize:vertical;min-height:90px"></textarea>
@@ -2428,7 +2428,9 @@ function abNames(){
   box.innerHTML=Array.from({length:n},(_,i)=>`<input placeholder="Artist ${i+1}" autocapitalize="words" value="${esc(old[i]||'')}"${i===0?' oninput="this.dataset.typed=1"':''}>`).join('');
   abFirst();
 }
-function abPasteNames(){const L=$('abPaste').value.split(/\n|;|\t/).map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);if(!L.length)return;
+/* split a pasted list of names: new lines, commas, semicolons, tabs or "and"; drops numbers, bullets and trailing periods */
+function splitNames(t){return String(t||'').split(/\n|,|;|\t|\s+and\s+|\s+&\s+/i).map(x=>x.replace(/^\s*\d+[.)]\s*/,'').replace(/^[-•*]\s*/,'').replace(/[.\s]+$/,'').trim()).filter(Boolean)}
+function abPasteNames(){const L=splitNames($('abPaste').value);if(!L.length)return;
   const n=Math.min(60,L.length);$('abSize').value=n;$('abSizeV').textContent=n;abNames();
   [...$('abNames').querySelectorAll('input')].forEach((i,k)=>{i.value=L[k]||'';i.dataset.typed=1});abSlots(true)}
 function abFirst(){const f=$('abNames')&&$('abNames').querySelector('input');if(f&&!f.dataset.typed)f.value=($('abName').value.trim().split(/\s+/)[0]||'')}
@@ -3066,7 +3068,7 @@ function editParty(k){
     <div class="row" style="margin-top:10px"><div><label class="l">Mobile</label><input id="epPhone" type="tel" value="${esc(b.phone)}"></div>
       <div><label class="l">Email</label><input id="epEmail" type="email" value="${esc(b.email)}" autocapitalize="off"></div></div>
     <label class="l" style="margin-top:12px">Artists · <a href="#" style="color:var(--teal);font-weight:600" onclick="$('epPasteBox').classList.toggle('hide');$('epPaste').focus();return false">Paste a list</a></label>
-    <div id="epPasteBox" class="hide" style="margin-bottom:8px"><textarea id="epPaste" rows="5" placeholder="Paste names, one per line" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="epPasteNames()"></textarea>
+    <div id="epPasteBox" class="hide" style="margin-bottom:8px"><textarea id="epPaste" rows="5" placeholder="Paste names, one per line or separated by commas" style="width:100%;font:500 15px Poppins;padding:10px 12px;border:2px solid var(--line);border-radius:12px" oninput="epPasteNames()"></textarea>
       <p class="muted" style="font-size:13px;margin:4px 0 0">The artist count updates to match the list.</p></div>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
       <button type="button" class="btn ghost small" style="width:44px" onclick="epSize(-1)">−</button><b id="epN" style="font-size:22px;min-width:28px;text-align:center">${b.size}</b>
@@ -3084,7 +3086,7 @@ function epRender(n){const m=$('epModal'),cur=[...m.querySelectorAll('#epList in
 function epRemove(i){const m=$('epModal'),cur=[...m.querySelectorAll('#epList input')].map(x=>x.value);if(cur.length<2)return;
   cur.splice(i,1);m._names=cur.concat(m._names.slice(cur.length+1));$('epList').innerHTML='';epRender(cur.length)}
 /* Paste a list (e.g. names from an email): one name per line, numbers like "1." are dropped, count follows the list */
-function epPasteNames(){const m=$('epModal'),L=$('epPaste').value.split(/\n|;|\t/).map(x=>x.replace(/^\s*\d+[.)]\s*/,'').replace(/^[-•*]\s*/,'').trim()).filter(Boolean);if(!L.length)return;
+function epPasteNames(){const m=$('epModal'),L=splitNames($('epPaste').value);if(!L.length)return;
   const n=Math.min(60,L.length);m._names=L.slice(0,n);$('epList').innerHTML='';epRender(n)}
 function epSize(d){const n=Math.max(1,+$('epN').textContent+d);epRender(n)}
 async function saveParty(force){
