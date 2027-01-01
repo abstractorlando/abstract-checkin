@@ -2282,7 +2282,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701011315';
+const BUILD='202701011400';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2819,8 +2819,8 @@ function dayTools(){const d=SCH;if(!d||d.date!==$('dt').value||SLOT)return'';if(
   return `<div class="dtl"><span class="ok">● Online booking open</span><button class="tl2" onclick="copyLink('${esc(d.bookUrl||'')}')">🔗 Copy booking page link</button><button class="tl2" onclick="classNote('*')">📝 ${n?'Edit day note':'Day note'}</button><button class="tl2 rd" onclick="closeDayAsk()">Close whole day</button>${n?`<span class="snote dn">📝 ${esc(n)}</span>`:''}</div>`}
 async function closeDayAsk(){const v=await askChoice('Close '+niceDate(SCH.date)+'?','Nobody can book this day online. Bookings already made stay.',[{label:'Close whole day',value:1,main:1},{label:'Keep it open',value:0}]);if(v)setCap('*',0)}
 function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';if(dateTime(SCH.date,t)<=Date.now())return'';   // class already started: nothing to change
-  const closed=c.cap===0,nt=(SCH.notes||{})[t];
-  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>Class size <span class="muted">· ${closed?'closed to online booking':'Aliana gets a text at '+c.cap+' · online stays open'}</span></summary><div class="ctl${closed?' off':''}"><span class="lb">TEXT AT</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
+  const closed=c.cap===0,nt=(SCH.notes||{})[t],own=!!(ME&&ME.owner);
+  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>${own?'Class size':'Online booking'} <span class="muted">· ${closed?'closed':own?'text at '+c.cap+' · online stays open':'open'}</span></summary><div class="ctl${closed?' off':''}">${own?`<span class="lb">TEXT AT</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`:''}`+
     (c.link&&!closed?`<button class="tl2" onclick="copyLink('${esc(c.link)}')">🔗 Copy class link</button>`:'')+
     `<button class="tl2" onclick="classNote('${t}')">📝 ${nt?'Edit class note':'Class note'}</button>`+
     `<button class="tl2 rd${closed?' go':''}" onclick="setCap('${t}',${closed?SCH.defaultCap:0})">${closed?'Open class':'Close class'}</button>`+
@@ -2846,7 +2846,7 @@ function classBlocks(list,rows,cnt,ckd){
   const auto=isToday?times.find(t=>grp[t]&&tMin(t)+120>=nowM):null;
   return times.map(t=>{const c=caps[t],bk=cnt(t),ck=ckd(t),open=c?c.cap-bk:null,k=day+'|'+t;
     const isOpen=SLOT===t||(k in OPEN?OPEN[k]:t===auto);
-    const pills=`<span class="cp cpb">${bk} booked</span>`+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<=0&&c.cap>0?`<span class="cp ov">🔔 Busy${open<0?' · '+(-open)+' over':''}</span>`:`<span class="cp op">${open} to go</span>`):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
+    const pills=`<span class="cp cpb">${bk} booked</span>`+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<=0&&c.cap>0?`<span class="cp ov">🔔 Busy${open<0?' · '+(-open)+' over':''}</span>`:(ME&&ME.owner?`<span class="cp op">${open} to go</span>`:'')):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
     const fill=c&&c.cap?Math.min(100,Math.round(bk*100/c.cap)):0;
     const head=`<button type="button" class="slh${isOpen?' open':''}" data-ck="${esc(k)}" onclick="togCls('${esc(k).replace(/'/g,"\\'")}')"><span class="slt">${c&&c.private?'🔒 ':''}${esc(t)}</span><span class="slp">${pills}</span><span class="chev">▸</span>${c&&c.cap?`<span class="slbar"><i style="width:${fill}%"></i></span>`:''}</button>`;
     if(!isOpen)return head;
@@ -3512,13 +3512,13 @@ function renderSched(){
       <button class="btn ghost" style="border-color:#c40056;color:#c40056" onclick="if(confirm('Close ALL classes on ${esc(title)} for new bookings?'))setCap('*',0)">Close whole day</button></div>`+
     d.classes.map(c=>{const closed=c.cap===0,full=!closed&&c.booked>=c.cap,pct=c.cap?Math.min(100,c.booked/c.cap*100):100;
       return `<div class="card scls${closed?' off':''}">
-        <div class="stime"><b>${c.time}</b><span class="muted">${closed?'Closed':full?'🔔 Busy · '+c.booked+' booked, still open online':c.booked+' booked · text at '+c.cap}</span></div>
+        <div class="stime"><b>${c.time}</b><span class="muted">${closed?'Closed':full?'🔔 Busy · '+c.booked+' booked':c.booked+' booked'+(ME&&ME.owner?' · text at '+c.cap:'')}</span></div>
         <div class="sbar"><div style="width:${pct}%"></div></div>
-        <div class="scount"><b>${c.booked}</b> booked of</div>
-        <div class="scap"><input type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" data-t="${c.time}" aria-label="Spots for ${c.time}"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onfocus="this.select()" onblur="capInput(this)"><span class="seatl">spots</span></div>
+        ${ME&&ME.owner?`<div class="scount"><b>${c.booked}</b> booked · text at</div>
+        <div class="scap"><input type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" data-t="${c.time}" aria-label="Text at for ${c.time}"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onfocus="this.select()" onblur="capInput(this)"></div>`:`<div class="scount"><b>${c.booked}</b> booked</div>`}
         <button class="btn ghost small" onclick="setCap('${c.time}',${closed?d.defaultCap:0})">${closed?'Open':'Close'}</button>
-        ${c.custom?`<button class="tl" onclick="setCap('${c.time}',null)">Reset to ${d.defaultCap}</button>`:''}
+        ${c.custom&&ME&&ME.owner?`<button class="tl" onclick="setCap('${c.time}',null)">Reset to ${d.defaultCap}</button>`:''}
         <div class="cnote">${nt[c.time]?`<span class="snote">📝 ${esc(nt[c.time])}</span>`:''}<button class="tl" onclick="classNote('${c.time}')">${nt[c.time]?'Edit note':'Add note'}</button>${c.link&&!closed?`<button class="tl" onclick="copyLink('${esc(c.link)}')">🔗 Copy link to this class</button>`:''}</div>
       </div>`}).join('')+privHtml(d);
 }
