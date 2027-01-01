@@ -2282,7 +2282,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701011300';
+const BUILD='202701011315';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2609,8 +2609,8 @@ async function abSlots(quick){
   if(AB_T&&!cls.some(c=>c.time===AB_T)&&own)cls.push({time:AB_T,cap:0,booked:0,custom:true,mine:true});
   if(!cls.length&&!own){box.innerHTML='<p class="muted">No classes left on this day. Pick another day.</p>';$('abTime').value='';return}
   if(!cls.some(c=>c.time===AB_T))AB_T='';$('abTime').value=AB_T;
-  box.innerHTML=(cls.length?'':'<p class="muted" style="grid-column:1/-1;margin:0 0 6px">No classes left on this day.</p>')+cls.map(c=>{const open=Math.max(0,c.cap-c.booked),fits=c.custom||open>=need&&c.cap>0;
-    return `<button type="button" class="mvs ${c.time===AB_T?'cur':fits?'':'full'}" onclick="AB_T='${c.time}';abSlots(true)">${c.private?'🔒 ':''}<b>${esc(c.time)}</b><span>${c.custom?(c.booked?c.booked+' booked · owner class':'Owner class'):c.cap===0?'Closed':open?open+' open':'Full'}</span></button>`}).join('')
+  box.innerHTML=(cls.length?'':'<p class="muted" style="grid-column:1/-1;margin:0 0 6px">No classes left on this day.</p>')+cls.map(c=>{const open=Math.max(0,c.cap-c.booked),fits=c.custom||c.cap>0;   // open booking: past the class size is fine, only Closed stops it
+    return `<button type="button" class="mvs ${c.time===AB_T?'cur':fits?'':'full'}" onclick="AB_T='${c.time}';abSlots(true)">${c.private?'🔒 ':''}<b>${esc(c.time)}</b><span>${c.custom?(c.booked?c.booked+' booked · owner class':'Owner class'):c.cap===0?'Closed':open?open+' open':c.booked+' booked · open'}</span></button>`}).join('')
     +(own?`<button type="button" class="mvs" style="border-style:dashed" onclick="abCustomTime()"><b>+ Other time</b><span>Owners only</span></button>`:'');
 }
 /* owners: book a class at any time (a team event, a private class paid through Toast, etc.) */
@@ -2820,7 +2820,7 @@ function dayTools(){const d=SCH;if(!d||d.date!==$('dt').value||SLOT)return'';if(
 async function closeDayAsk(){const v=await askChoice('Close '+niceDate(SCH.date)+'?','Nobody can book this day online. Bookings already made stay.',[{label:'Close whole day',value:1,main:1},{label:'Keep it open',value:0}]);if(v)setCap('*',0)}
 function clsTools(t,c){if(!c||!c.sched||!SCH||SCH.date!==$('dt').value)return'';if(dateTime(SCH.date,t)<=Date.now())return'';   // class already started: nothing to change
   const closed=c.cap===0,nt=(SCH.notes||{})[t];
-  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>Capacity <span class="muted">· ${closed?'closed':c.cap+' spots'}</span></summary><div class="ctl${closed?' off':''}"><span class="lb">SPOTS</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
+  return `<details class="ctlw"${CTLOPEN[t]?' open':''} ontoggle="CTLOPEN['${t}']=this.open"><summary>Class size <span class="muted">· ${closed?'closed to online booking':'Aliana gets a text at '+c.cap+' · online stays open'}</span></summary><div class="ctl${closed?' off':''}"><span class="lb">TEXT AT</span><span class="stp"><button type="button" aria-label="One less spot" onclick="capStep('${t}',-1)">−</button><input id="cap_${t.replace(/\W/g,'')}" type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" aria-label="Spots for ${t}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="capType('${t}',this)"><button type="button" aria-label="One more spot" onclick="capStep('${t}',1)">+</button></span>`+
     (c.link&&!closed?`<button class="tl2" onclick="copyLink('${esc(c.link)}')">🔗 Copy class link</button>`:'')+
     `<button class="tl2" onclick="classNote('${t}')">📝 ${nt?'Edit class note':'Class note'}</button>`+
     `<button class="tl2 rd${closed?' go':''}" onclick="setCap('${t}',${closed?SCH.defaultCap:0})">${closed?'Open class':'Close class'}</button>`+
@@ -2846,8 +2846,7 @@ function classBlocks(list,rows,cnt,ckd){
   const auto=isToday?times.find(t=>grp[t]&&tMin(t)+120>=nowM):null;
   return times.map(t=>{const c=caps[t],bk=cnt(t),ck=ckd(t),open=c?c.cap-bk:null,k=day+'|'+t;
     const isOpen=SLOT===t||(k in OPEN?OPEN[k]:t===auto);
-    const flagAt=[0,6].includes(new Date(day+'T12:00:00').getDay())?18:12;   // same as FLAG in Bookings.gs: Aliana gets a text at this count
-    const pills=`<span class="cp cpb">${bk} booked</span>`+(bk>=flagAt?`<span class="cp ov">🔔 Busy (${flagAt}+)</span>`:'')+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<0?`<span class="cp ov">Overbooked by ${-open}</span>`:`<span class="cp op">${open} open</span>`):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
+    const pills=`<span class="cp cpb">${bk} booked</span>`+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<=0&&c.cap>0?`<span class="cp ov">🔔 Busy${open<0?' · '+(-open)+' over':''}</span>`:`<span class="cp op">${open} to go</span>`):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
     const fill=c&&c.cap?Math.min(100,Math.round(bk*100/c.cap)):0;
     const head=`<button type="button" class="slh${isOpen?' open':''}" data-ck="${esc(k)}" onclick="togCls('${esc(k).replace(/'/g,"\\'")}')"><span class="slt">${c&&c.private?'🔒 ':''}${esc(t)}</span><span class="slp">${pills}</span><span class="chev">▸</span>${c&&c.cap?`<span class="slbar"><i style="width:${fill}%"></i></span>`:''}</button>`;
     if(!isOpen)return head;
@@ -3054,7 +3053,7 @@ async function loadMoveWeek(){
     if(!d.open||!d.classes.length)return `<div class="mvc">${head}<div class="mvs off">Closed</div></div>`;
     return `<div class="mvc">${head}`+d.classes.map(c=>{
       const cur=d.date===b.date&&c.time===b.time,past=dateTime(d.date,c.time)<now;
-      const open=Math.max(0,c.cap-c.booked)+(cur?need:0),fits=open>=need;
+      const open=Math.max(0,c.cap-c.booked)+(cur?need:0),fits=c.cap>0;   // open booking
       const cls=cur?'cur':past||c.cap===0?'off':!fits?'full':'';
       const label=cur?'Their class now':past?'Past':c.cap===0?'Closed':open+' open';
       return `<button class="mvs ${cls}" ${cur||past||c.cap===0?'disabled':''} onclick="pickMove('${d.date}','${c.time}',${open})">${c.private?'🔒 ':''}<b>${esc(c.time)}</b><span>${label}</span></button>`}).join('')+'</div>'}).join('');
@@ -3513,7 +3512,7 @@ function renderSched(){
       <button class="btn ghost" style="border-color:#c40056;color:#c40056" onclick="if(confirm('Close ALL classes on ${esc(title)} for new bookings?'))setCap('*',0)">Close whole day</button></div>`+
     d.classes.map(c=>{const closed=c.cap===0,full=!closed&&c.booked>=c.cap,pct=c.cap?Math.min(100,c.booked/c.cap*100):100;
       return `<div class="card scls${closed?' off':''}">
-        <div class="stime"><b>${c.time}</b><span class="muted">${closed?'Closed':full?'Full':(c.cap-c.booked)+' open'}</span></div>
+        <div class="stime"><b>${c.time}</b><span class="muted">${closed?'Closed':full?'🔔 Busy · '+c.booked+' booked, still open online':c.booked+' booked · text at '+c.cap}</span></div>
         <div class="sbar"><div style="width:${pct}%"></div></div>
         <div class="scount"><b>${c.booked}</b> booked of</div>
         <div class="scap"><input type="number" min="0" max="99" inputmode="numeric" value="${c.cap}" data-t="${c.time}" aria-label="Spots for ${c.time}"
