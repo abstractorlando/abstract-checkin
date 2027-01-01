@@ -2282,7 +2282,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202612311350';
+const BUILD='202701011300';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2846,7 +2846,8 @@ function classBlocks(list,rows,cnt,ckd){
   const auto=isToday?times.find(t=>grp[t]&&tMin(t)+120>=nowM):null;
   return times.map(t=>{const c=caps[t],bk=cnt(t),ck=ckd(t),open=c?c.cap-bk:null,k=day+'|'+t;
     const isOpen=SLOT===t||(k in OPEN?OPEN[k]:t===auto);
-    const pills=`<span class="cp cpb">${bk} booked</span>`+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<0?`<span class="cp ov">Overbooked by ${-open}</span>`:`<span class="cp op">${open} open</span>`):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
+    const flagAt=[0,6].includes(new Date(day+'T12:00:00').getDay())?18:12;   // same as FLAG in Bookings.gs: Aliana gets a text at this count
+    const pills=`<span class="cp cpb">${bk} booked</span>`+(bk>=flagAt?`<span class="cp ov">🔔 Busy (${flagAt}+)</span>`:'')+(c&&c.sched&&c.cap===0&&!dayShut?`<span class="cp ov">Closed</span>`:'')+(c&&!(c.sched&&c.cap===0)?(open<0?`<span class="cp ov">Overbooked by ${-open}</span>`:`<span class="cp op">${open} open</span>`):'')+(ck?`<span class="cp ck">${ck} checked in</span>`:'')+(c&&c.private?`<span class="cp op">${esc(c.private)}</span>`:'');
     const fill=c&&c.cap?Math.min(100,Math.round(bk*100/c.cap)):0;
     const head=`<button type="button" class="slh${isOpen?' open':''}" data-ck="${esc(k)}" onclick="togCls('${esc(k).replace(/'/g,"\\'")}')"><span class="slt">${c&&c.private?'🔒 ':''}${esc(t)}</span><span class="slp">${pills}</span><span class="chev">▸</span>${c&&c.cap?`<span class="slbar"><i style="width:${fill}%"></i></span>`:''}</button>`;
     if(!isOpen)return head;
