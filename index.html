@@ -1858,7 +1858,7 @@ function rwAsk(row,x,title,text,btns){return new Promise(res=>{const m=document.
     P=Math.max(0,x.punches-today1),N=x.need;let sel=P,back=false;
   m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 ${text?8:14}px">${esc(title)}</h2>${text?`<p class="muted" style="margin:0 0 14px">${esc(text)}</p>`:''}
     <div class="rwcs" id="rwcs"></div>
-    ${x.locked?`<div class="rwhint">This card is already digital. Punches are added automatically each visit.<br><span>Something wrong? Ask an owner or Rachael to fix it.</span></div>`:`<div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then tap <b>Save</b> and throw the paper card away. You can only do this once per guest.<br><b>Don't punch for today's visit.</b> That's done automatically.</div>`}`+
+    ${x.locked?`<div class="rwhint">This card is already digital. Punches are added automatically each visit.<br><span>Something wrong? Ask management to fix it.</span></div>`:`<div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then tap <b>Save</b> and throw the paper card away. You can only do this once per guest.<br><b>Don't punch for today's visit.</b> That's done automatically.</div>`}`+
     btns.filter(b=>b.gold).map(b=>`<button type="button" class="btn ghost" style="width:100%;margin:0 0 12px;border-color:#c9a227;color:#6b5200;background:#fffaf0" data-i="${btns.indexOf(b)}">${esc(b.label)}</button>`).join('')+`
     <div style="display:flex;gap:8px;margin-bottom:14px"><button type="button" class="btn ghost" style="flex:1" id="rwCancel">${x.locked?'Close':'Cancel'}</button>${x.locked?'':'<button type="button" class="btn main" style="flex:2" id="rwSave" disabled>Save</button>'}</div>`+
     btns.filter(b=>b.value&&!b.gold).map((b,i)=>`<button type="button" class="btn ghost" style="width:100%;margin-top:${i?8:0}px" data-i="${btns.indexOf(b)}">${esc(b.label)}</button>`).join('')+`</div>`;
@@ -2293,7 +2293,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701011635';
+const BUILD='202701011650';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
