@@ -566,12 +566,12 @@ function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${
   const h=AV.lateHours,fee=AV.feePerGuest;
   // no card needed: no card form, no fee to agree to (adding the sparkling wine brings the card form back to pay for it)
   $('payCard').classList.toggle('hide',noCardNow());
-  if($('anchorFree'))$('anchorFree').textContent='Free changes up to 24h before';
+  if($('anchorFree'))$('anchorFree').textContent=noCardNow()?'Free changes anytime':'Free changes up to 24h before';
   if(booking&&booking.noCard&&x&&!elements)mountCard();
   if(noCardNow()){$('book').textContent='Confirm my spot';
     $('policyText').innerHTML=`<b>No card needed.</b> Nothing is charged to book.
-    <ul class="pol"><li><b>Free changes</b> up to ${h} hours before, with the link we text you.</li>
-    <li><b>Within ${h} hours, no-shows or booked spots that don't paint: $${fee} per guest.</b> It's added to your bill at the studio, or we'll text you a payment link if you can't make it.</li>
+    <ul class="pol"><li><b>Free changes anytime</b> with the link we text you. No fees.</li>
+    <li><b>Can't make it?</b> Please let us know, even last minute, so another artist can take your spot.</li>
     <li>${size>1?`<b>You're booking ${size} spots. Everyone booked paints their own project</b> (from $50 per guest), picked at the studio.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
   if(booking&&booking.noCard)$('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
@@ -778,7 +778,7 @@ function renderMine(){
        <button class="go" id="mMove">Reschedule</button>
        <button class="ghost" id="mCancel">Cancel my booking</button>`):''}
     ${active&&!b.depositOnly&&!b.giftory?(b.late?`<div class="policy"><b>Your class is less than ${h} hours away.</b> You can still reschedule, change your party size or cancel here. A late-change fee of $${fee} per guest applies and goes on the card you saved. We'll show you the exact amount before anything is final.</div>`
-      :b.noCard?`<div class="policy"><b>Free changes anytime before ${esc(deadlineText(b))}.</b> After that, changes, no-shows or booked spots that don't paint are $${fee} per guest (added to your bill at the studio, or sent as a payment link). If your plans change, please still let us know here so another artist can take your spot.</div>`
+      :b.noCard?`<div class="policy"><b>Free changes anytime.</b> No fees. If your plans change, please let us know here so another artist can take your spot.</div>`
       :`<div class="policy"><b>Free changes anytime before ${esc(deadlineText(b))}.</b> After that, rescheduling, removing guests, cancelling or not showing up is $${fee} per guest.</div>`)
       +`<button class="go" id="mMove">Reschedule</button>
        <button class="ghost" id="mSize">Change party size</button>
