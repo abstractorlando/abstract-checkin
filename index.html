@@ -1829,8 +1829,8 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
     return}
   if(x.fromProjects&&(x.used||x.free))return toast(`${who}: ${x.used?'Golden Ticket':'comp'} was set in Edit projects. Change it there.`,5000);
   // guest hands in a full paper punch card or a gold card to use today: one tap, no punch for today
-  if(!x.used)opts.push({label:'Using a Golden Ticket today',sub:'Full paper card, gold card or digital ticket. No punch today.',value:'usegt',gold:1});
-  else if(!x.fromProjects)opts.push({label:'Not using the Golden Ticket today (put it back)',value:'redeem'});
+  if(!x.used)opts.push({label:'Using a Golden Ticket today',value:'usegt',gold:1});
+  else if(!x.fromProjects&&x.owner)opts.push({label:'Undo Golden Ticket (tapped by mistake · owners only)',value:'redeem'});
   if(x.cardUrl)opts.push({label:'Open their loyalty card (what the guest sees)',value:'card'});
   if(x.owner)opts.push({label:'No rewards for this guest (owners only)',value:'norewards'});
   opts.push({label:'Close',value:''});
@@ -1840,11 +1840,9 @@ async function rewardsMenu(row){const x=RW[row],g=cache[row]||{};if(!x)return to
   if(v==='norewards'&&!await askChoice(`No rewards for ${who}?`,'They won\'t earn punches or Golden Tickets on any visit (friends of the studio, family, special deals). You can turn it back on anytime.',[{label:'Yes, no rewards',value:1,main:1},{label:'Go back',value:0}]))return;
   if(typeof v==='object'){n=v.n;v=v.v}   // tapped a circle: add or remove that many punches
   if(v==='usegt'){   // fill the card (paper or gold card) if there's no digital ticket yet, then use it today
-    try{if(!x.open){const t1=x.date===new Date().toLocaleDateString('en-CA')&&!x.free?1:0,need=x.need-Math.max(0,x.punches-t1);
-        if(need>0)RW[row]=await call('rewardAction',row,'add',need)}
-      if(!RW[row].used)RW[row]=await call('rewardAction',row,'redeem',1);
+    try{RW[row]=await call('rewardAction',row,'redeem',1);   // digital ticket, full paper card or gold card: no punches added
       const same=Object.keys(RW).filter(r=>RW[r]&&RW[r].key===RW[row].key);await loadRewards(same.length?same:[row]);
-      toast(RW[row].used?`${who}: Golden Ticket used today ✓ No punch today. Mark their project Golden Ticket in Edit projects.`:'Could not mark the Golden Ticket. Try again.',6000)}
+      toast(RW[row].used?`${who}: Golden Ticket used today ✓ Mark that project Golden Ticket in Edit projects. A paid extra project still earns a punch.`:'Could not mark the Golden Ticket. Try again.',6000)}
     catch(e){toast(e.message||String(e),5000)}
     return}
   try{RW[row]=await call('rewardAction',row,v,n);
@@ -1858,10 +1856,10 @@ function rwAsk(row,x,title,text,btns){return new Promise(res=>{const m=document.
   // Taps only change the circles on screen; nothing is saved until they tap Save.
   const today1=x.date===new Date().toLocaleDateString('en-CA')&&!x.free&&!x.used?1:0,
     P=Math.max(0,x.punches-today1),N=x.need;let sel=P,back=false;
-  m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 ${text?8:14}px">${esc(title)}</h2>${text?`<p class="muted" style="margin:0 0 14px">${esc(text)}</p>`:''}`+
-    btns.filter(b=>b.gold).map(b=>`<button type="button" class="btn" style="width:100%;margin:0 0 14px;background:linear-gradient(135deg,#f3d77a,#c9a227);color:#3b2a00;border:0;font-weight:800;line-height:1.25;padding:14px 12px" data-i="${btns.indexOf(b)}">🎟️ ${esc(b.label)}${b.sub?`<br><span style="font-weight:600;font-size:12.5px">${esc(b.sub)}</span>`:''}</button>`).join('')+`
+  m.innerHTML=`<div class="mbox"><h2 style="margin:0 0 ${text?8:14}px">${esc(title)}</h2>${text?`<p class="muted" style="margin:0 0 14px">${esc(text)}</p>`:''}
     <div class="rwcs" id="rwcs"></div>
-    <div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then tap <b>Save</b> and throw the paper card away.<br><b>Don't punch for today's visit.</b> That's done automatically.<br><span>Mistake? Tap a filled circle to take it back, then Save.</span></div>
+    <div class="rwhint"><b>Turning a paper card into digital?</b> Tap the circles to match the punches on their paper card, then tap <b>Save</b> and throw the paper card away.<br><b>Don't punch for today's visit.</b> That's done automatically.<br><span>Mistake? Tap a filled circle to take it back, then Save.</span></div>`+
+    btns.filter(b=>b.gold).map(b=>`<button type="button" class="btn ghost" style="width:100%;margin:0 0 12px;border-color:#c9a227;color:#6b5200;background:#fffaf0" data-i="${btns.indexOf(b)}">${esc(b.label)}</button>`).join('')+`
     <div style="display:flex;gap:8px;margin-bottom:14px"><button type="button" class="btn ghost" style="flex:1" id="rwCancel">Cancel</button><button type="button" class="btn main" style="flex:2" id="rwSave" disabled>Save</button></div>`+
     btns.filter(b=>b.value&&!b.gold).map((b,i)=>`<button type="button" class="btn ghost" style="width:100%;margin-top:${i?8:0}px" data-i="${btns.indexOf(b)}">${esc(b.label)}</button>`).join('')+`</div>`;
   const draw=()=>{const on=x.open&&!back;
@@ -2294,7 +2292,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701011615';
+const BUILD='202701011625';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
