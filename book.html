@@ -194,7 +194,7 @@
           <button type="button" id="plus" aria-label="More guests">+</button>
           <div class="muted" id="sizeNote">artists</div>
         </div>
-        <p class="sizeHint" id="sizeHint">Everyone you book paints their own project.</p>
+        <p class="sizeHint" id="sizeHint"><b style="color:#2b2326">Everyone you book paints their own project.</b></p>
         <p class="sizeHint cardNote hide" id="cardNote"></p>
         <div class="bigbox hide" id="bigParty"></div>
       </div>
@@ -571,13 +571,13 @@ function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${
   if(noCardNow()){$('book').textContent='Confirm my spot';
     $('policyText').innerHTML=`<b>No card needed.</b> Nothing is charged to book.
     <ul class="pol"><li><b>Free changes anytime</b> with the link we text you. No fees.</li>
-    <li><b>Can't make it?</b> Please let us know, even last minute, so another artist can take your spot.</li>
-    <li>${size>1?`<b>You're booking ${size} spots. Everyone booked paints their own project</b> (from $50 per guest), picked at the studio.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
+    <li><b>Can't make it?</b> Please cancel with the link we text you, even last minute, so another artist can take your spot.</li>
+    <li>${size>1?`<b>You're booking ${size} spots. Everyone booked paints their own project</b> (from $50 per guest), picked at the studio. Two guests can't share one project.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
   if(booking&&booking.noCard)$('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
   $('policyText').innerHTML=`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
     <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
     <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
-    <li>${size>1?`<b>Everyone booked paints their own project</b> (from $50 per guest), picked at the studio.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`}
+    <li>${size>1?`<b>Everyone booked paints their own project</b> (from $50 per guest), picked at the studio. Two guests can't share one project.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`}
 /* PLUS1 (bring a friend, they paint free): only Wed/Thu/Fri, and only with 2 or more artists */
 function plus1Problem(note,date,size){
   if(!/\bplus\s*-?\s*(1|one)\b/i.test(note||''))return '';
