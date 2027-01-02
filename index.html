@@ -888,8 +888,9 @@ async function loadTeamTab(){const b=$('tmBody');
   if(!TM.mgr){tmOpen(TM.me);return}
   if(TMWHO){tmOpen(TMWHO);return}
   tmList()}
-function tmList(){TMWHO='';const b=$('tmBody'),p=(TM.people||[]).slice().sort((a,b)=>(b.toSign+b.toReview)-(a.toSign+a.toReview)||a.name.localeCompare(b.name));
-  b.innerHTML='<div class="card" style="padding-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b class="ttl" style="font-size:20px">Team</b><button class="btn ghost small" onclick="tmOpen(TM.me)">My file</button></div><p class="muted" style="margin:6px 0 0">Records count a rolling 12 months. Tap a name to open their file.</p></div>'+
+async function tmPreview(){await tmOpen(TM.me);TM.pv=true;tmRender()}
+function tmList(){TMWHO='';const b=$('tmBody'),p=(TM.people||[]).filter(x=>!/^(moe|mohannad|aliana)\b/i.test(x.name||'')).sort((a,b)=>(b.toSign+b.toReview)-(a.toSign+a.toReview)||a.name.localeCompare(b.name));
+  b.innerHTML='<div class="card" style="padding-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b class="ttl" style="font-size:20px">Team</b>'+(ME.owner?'<button class="btn ghost small" onclick="tmPreview()">Preview team view</button>':'<button class="btn ghost small" onclick="tmOpen(TM.me)">My file</button>')+'</div><p class="muted" style="margin:6px 0 0">Records count a rolling 12 months. Tap a name to open their file.</p></div>'+
   p.map(x=>{const s=x.strikes||{},flag=s.ncnsFlag||s.lateStep||s.calloutFlag;
     return `<div class="card tmrow" onclick="tmOpen(${esc(JSON.stringify(x.name))})"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b style="font-size:17px">${esc(x.name)}</b>${x.role?`<div class="muted">${esc(x.role)}</div>`:''}</div><div class="tmpills">
       <span class="tmp ${(s.writeups||0)>=2?'bad':s.writeups?'warn':''}">Write-ups ${s.writeups||0}/3</span><span class="tmp ${s.callout>3?'bad':s.callout?'warn':''}">Call-outs ${s.callout||0}</span><span class="tmp ${x.handbook>=x.hbTotal?'ok':''}">Handbook ${x.handbook}/${x.hbTotal}</span>
@@ -901,7 +902,7 @@ async function tmOpen(name){TMWHO=TM&&TM.mgr&&name!==TM.me?name:'';const b=$('tm
 function tmRender(){const f=TMF,p=f.profile,s=f.strikes,mine=p.name===TM.me,mgr=TM.mgr,b=$('tmBody');
   if((!mgr&&TM.mode==='handbook')||TM.pv){const hb=f.handbook,done=hb.done===hb.total;
     b.innerHTML=`<div class="card"><b class="ttl" style="font-size:20px">Welcome to the Abstract Orlando Team Handbook</b><p style="margin:10px 0 0;line-height:1.5">${esc(tmFirst(p.name))}, our handbook is now digital. Read each section, initial it with your PIN, and sign the Team Member Agreement at the end. It takes about 15 minutes.</p></div>
-      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b class="ttl">Team handbook</b><div class="muted">${done?'Signed '+tmD((hb.signed['10']||{}).at)+'. Thank you!':hb.done+' of '+hb.total+' sections signed'}</div></div><button class="btn small" style="background:var(--purp);color:#fff" onclick="tmHandbook()">${done?'Read again':hb.done?'Continue':'Start'}</button></div><div class="tmbar"><i style="width:${Math.round(hb.done/hb.total*100)}%"></i></div></div>${TM.pv?`<button class="btn ghost" style="width:100%" onclick="TM.pv=false;tmRender()">← Exit preview (this is what the team sees)</button>`:''}`;return}
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b class="ttl">Team handbook</b><div class="muted">${done?'Signed '+tmD((hb.signed['10']||{}).at)+'. Thank you!':hb.done+' of '+hb.total+' sections signed'}</div></div><button class="btn small" style="background:var(--purp);color:#fff" onclick="tmHandbook()">${done?'Read again':hb.done?'Continue':'Start'}</button></div><div class="tmbar"><i style="width:${Math.round(hb.done/hb.total*100)}%"></i></div></div>${TM.pv?`<button class="btn ghost" style="width:100%" onclick="TM.pv=false;ME.owner?tmList():tmRender()">← Exit preview (this is what the team sees)</button>`:''}`;return}
   const back=mgr?`<button class="btn ghost small" onclick="tmList()">← Team</button>`:'';
   const prof=[p.role&&['Role',p.role],p.hireDate&&['Hired',tmD(p.hireDate)],p.status&&p.status!=='Active'&&['Status',p.status],mgr&&p.phone&&['Phone',p.phone],mgr&&p.email&&['Email',p.email]].filter(Boolean);
   const step=s.ncnsFlag||s.lateStep;
@@ -2339,7 +2340,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701012345';
+const BUILD='202701012355';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
