@@ -2475,7 +2475,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701021250';
+const BUILD='202701021315';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -3429,6 +3429,9 @@ async function resendCard(k){const b=bookingByKey(k);if(!b||!confirm(`Send ${b.r
 async function openCardPage(k){const b=bookingByKey(k);if(!b)return;
   try{const d=await call('getBookingDetail',b.key);if(d.manage)window.open(d.manage,'_blank')}catch(e){toast(e.message||String(e),5000)}}
 /* ---------- edit party: names, add/remove guests, contact ---------- */
+/* artists' own phones saved on the booking before they arrive: {"carolyn carnes":"(407) ..."} */
+function gpMap(b){try{return JSON.parse(b.guestPhones||'{}')||{}}catch(e){return {}}}
+function gpFor(b,name){const m=gpMap(b),n=String(name||'').trim().toLowerCase();if(!n)return '';if(m[n])return m[n];const f=n.split(' ')[0],k=Object.keys(m).find(x=>x.split(' ')[0]===f);return k?m[k]:''}
 function editParty(k){
   const b=bookingByKey(k);if(!b)return;closeBk();
   const names=(b.guests||'').split(/,\s*/).filter(Boolean);
@@ -3448,22 +3451,29 @@ function editParty(k){
     <div style="display:flex;gap:8px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="$('epModal').remove()">Cancel</button>
       <button class="btn main" style="flex:1" id="epSave" onclick="saveParty()">Save changes</button></div></div>`;
   m.onclick=e=>{if(e.target===m)softClose(m)};document.body.appendChild(m);
-  m._was=b.size;m._names=names;epRender(b.size);
+  m._was=b.size;m._names=names;m._phones=names.map(n=>gpFor(b,n)||(sameName(n,b.reservation)?b.phone:''));epRender(b.size);
 }
-function epRender(n){const m=$('epModal'),cur=[...m.querySelectorAll('#epList input')].map(i=>i.value);if(cur.length)m._names=cur.concat(m._names.slice(cur.length));
-  $('epN').textContent=n;$('epList').innerHTML=Array.from({length:n},(_,i)=>`<div style="position:relative;margin-bottom:6px"><input style="padding-right:46px" placeholder="Artist ${i+1} first name" value="${esc(m._names[i]||'')}">${n>1?`<button type="button" class="epx" onclick="epRemove(${i})" title="Remove this artist" aria-label="Remove artist ${i+1}">×</button>`:''}</div>`).join('');
+function epRender(n){const m=$('epModal'),rows=[...m.querySelectorAll('#epList .epr')];
+  if(rows.length){const cn=rows.map(r=>r.querySelector('.epn').value),cp=rows.map(r=>r.querySelector('.epp').value);m._names=cn.concat(m._names.slice(cn.length));m._phones=cp.concat((m._phones||[]).slice(cp.length))}
+  m._phones=m._phones||[];
+  $('epN').textContent=n;$('epList').innerHTML=Array.from({length:n},(_,i)=>`<div class="epr" style="position:relative;margin-bottom:8px;display:flex;gap:6px">
+    <input class="epn" style="flex:1.2;min-width:0" placeholder="Artist ${i+1} name" value="${esc(m._names[i]||'')}">
+    <input class="epp" type="tel" inputmode="tel" style="flex:1;min-width:0${n>1?';padding-right:46px':''}" placeholder="Phone (optional)" value="${esc(m._phones[i]?fmtPhone(m._phones[i]):'')}" onblur="this.value=this.value.trim()?fmtPhone(this.value):''">
+    ${n>1?`<button type="button" class="epx" onclick="epRemove(${i})" title="Remove this artist" aria-label="Remove artist ${i+1}">×</button>`:''}</div>`).join('');
   const d=n-m._was;$('epHint').textContent=d>0?`adding ${d}`:d<0?`removing ${-d}`:''}
 /* × on a name: remove that one artist and lower the party size by 1 */
-function epRemove(i){const m=$('epModal'),cur=[...m.querySelectorAll('#epList input')].map(x=>x.value);if(cur.length<2)return;
-  cur.splice(i,1);m._names=cur.concat(m._names.slice(cur.length+1));$('epList').innerHTML='';epRender(cur.length)}
+function epRemove(i){const m=$('epModal'),rows=[...m.querySelectorAll('#epList .epr')];if(rows.length<2)return;
+  const cn=rows.map(r=>r.querySelector('.epn').value),cp=rows.map(r=>r.querySelector('.epp').value);cn.splice(i,1);cp.splice(i,1);
+  m._names=cn.concat(m._names.slice(rows.length));m._phones=cp.concat((m._phones||[]).slice(rows.length));$('epList').innerHTML='';epRender(cn.length)}
 /* Paste a list (e.g. names from an email): one name per line, numbers like "1." are dropped, count follows the list */
 function epPasteNames(){const m=$('epModal'),L=splitNames($('epPaste').value);if(!L.length)return;
-  const n=Math.min(60,L.length);m._names=L.slice(0,n);$('epList').innerHTML='';epRender(n)}
+  const n=Math.min(60,L.length);m._names=L.slice(0,n);m._phones=[];$('epList').innerHTML='';epRender(n)}
 function epSize(d){const n=Math.max(1,+$('epN').textContent+d);epRender(n)}
 async function saveParty(force){
   const m=$('epModal'),b=bookingByKey(m.dataset.k);if(!b)return;
   const d={name:$('epName').value.trim(),phone:$('epPhone').value.trim(),email:$('epEmail').value.trim(),size:+$('epN').textContent,
-    guests:[...m.querySelectorAll('#epList input')].map(i=>i.value.trim()),force:!!force};
+    guests:[...m.querySelectorAll('#epList .epn')].map(i=>i.value.trim()),phones:[...m.querySelectorAll('#epList .epp')].map(i=>i.value.trim()),force:!!force};
+  {const bad=[...m.querySelectorAll('#epList .epr')].find(r=>{const p=r.querySelector('.epp').value.trim();return p&&!tenDigits(p)});if(bad)return toast('Check the phone for '+(bad.querySelector('.epn').value.trim()||'that artist'))}
   if(d.email&&!/^\S+@\S+\.\S+$/.test(d.email))return toast('Check the email');
   const btn=$('epSave');btn.disabled=true;
   try{const r=await call('editBooking',b.key,d);btn.disabled=false;
@@ -3532,7 +3542,7 @@ function pick(row,force){
   {const bf=b.reservation.toLowerCase().split(' ')[0],k=names.findIndex(n=>n.toLowerCase().split(' ')[0]===bf);if(k>0)names.unshift(names.splice(k,1)[0])}   // booker on seat 1 (Jenna replied "Olivia, Jenna": Olivia got Jenna's number and her loyalty texts)
   $('guests').innerHTML='';setEvent(false);
   // the booker is usually guest 1: their number is already on the booking
-  for(let i=0;i<b.size;i++)addGuest(names[i]||'','',1,names[i]&&sameName(names[i],b.reservation)?b.phone:'');
+  for(let i=0;i<b.size;i++)addGuest(names[i]||'','',1,names[i]?(gpFor(b,names[i])||(sameName(names[i],b.reservation)?b.phone:'')):'');
   renderArrivals();$('formTop').scrollIntoView({behavior:'smooth'});
   const empty=[...$('guests').querySelectorAll('input:not(.gph)')].find(i=>!i.value);(empty||$('guests').querySelector('input')).focus();
 }
