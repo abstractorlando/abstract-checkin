@@ -2297,7 +2297,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701012135';
+const BUILD='202701012140';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
@@ -2813,11 +2813,13 @@ async function loadArrivals(quiet){
 let DSUM=null;
 /* Daily report: how the day opened (booked when the first class started) vs how it ended (who actually painted) */
 function dayReport(s){
-  const miss=Math.max(0,s.atOpen-s.atOpenCame),box=(l,v,hint)=>`<div><span>${l}</span><b>${v}</b>${hint?`<small>${hint}</small>`:''}</div>`;
-  const diff=s.guests-s.atOpen,line=s.guests?`Opened with <b>${s.atOpen}</b> booked, ended with <b>${s.guests}</b> painting (${diff>=0?'+':''}${diff}).`:`<b>${s.atOpen}</b> booked when the day opened.`;
-  return `<div class="dsh" style="margin-top:16px"><b>Opening vs close</b><span class="muted">booked at ${esc(s.openTime||'opening')} vs who came</span></div>
-    <p style="margin:2px 0 10px;font-size:14px">${line}</p>
-    <div class="dsg">${box('Booked at opening',s.atOpen,`${s.atOpenCame} came · ${miss} didn't`)}${box('Booked during the day','+'+s.sameDay,`${s.sameDayCame} came`)}${box('Walk-ins','+'+s.walkIns)}${box('Painted today',s.guests)}</div>`;
+  // plain math the whole team gets: who came from the morning list + who booked today + walk-ins = everyone who painted
+  const n=(v,l,c)=>`<div style="flex:1;min-width:90px;text-align:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 6px"><b style="display:block;font-size:30px;color:${c||'#4e3aa2'}">${v}</b><span style="font-size:13px;color:#555">${l}</span></div>`;
+  const op=`<span style="font-size:26px;font-weight:800;color:#999;align-self:center">`;
+  const miss=Math.max(0,s.atOpen-s.atOpenCame);
+  return `<div class="dsh" style="margin-top:16px"><b>How today filled up</b></div>
+    <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:6px 0">${n(s.atOpenCame,'came who booked before we opened')}${op}+</span>${n(s.sameDayCame,'booked today and came')}${op}+</span>${n(s.walkIns,'walk-ins')}${op}=</span>${n(s.guests,'painted today','#ff009d')}</div>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">We opened with ${s.atOpen} booked. ${miss} of them didn't come.</p>`;
 }
 async function loadDaySum(){
   const d=$('dt').value;let s;try{s=await call('daySummary',d)}catch(e){return}

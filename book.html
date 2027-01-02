@@ -766,6 +766,7 @@ function renderMine(){
     <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
     <div class="sum"><span>Party</span><b>${b.size} guest${b.size>1?'s':''}</b></div>
     <div class="sum"><span>Status</span><b>${b.status==='Confirmed'?(b.past?'Done':'Confirmed ✓'):esc(b.status==='Late cancel'?'Cancelled':b.status)}</b></div>
+    ${b.status==='Confirmed'&&b.past&&b.date===new Date().toLocaleDateString('en-CA')?`<div class="policy"><b>Your class already started.</b> Changes can't be made online now. Running late? Text us at <a href="sms:+16893488239">(689) 348-8239</a> and we'll do our best to fit you in.</div>`:''}
     ${b.rewardsUrl&&new Date()>=new Date(2026,11,16)?`<a class="ghost" style="display:block;text-align:center;text-decoration:none;line-height:48px;margin:10px 0" href="${esc(b.rewardsUrl)}">My loyalty card</a>`:''}
     ${active?calButtons(b.date,b.time,b.size,location.href):''}
     ${b.deposit?`<div class="sum"><span>${b.fareharbor?'Deposit paid':'Credit'}</span><b>$${b.deposit} · comes off your bill</b></div>`:''}
