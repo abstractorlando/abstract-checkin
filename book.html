@@ -573,7 +573,13 @@ function payText(){const x=addonTotal();$('book').textContent=x?`Agree & pay $${
     <ul class="pol"><li><b>Free changes anytime</b> with the link we text you. No fees.</li>
     <li><b>Can't make it?</b> Please cancel with the link we text you, even last minute, so another artist can take your spot.</li>
     <li>${size>1?`<b>You're booking ${size} spots. Everyone booked paints their own project</b> (from $50 per guest), picked at the studio. Two guests can't share one project.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
-  if(booking&&booking.noCard)$('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`;
+  if(booking&&booking.noCard){   // a party of 1-4 adding the sparkling wine: the card only pays for the wine, no change fees
+    $('agreeText').innerHTML=`By tapping <b>Agree &amp; pay</b>, you authorize Abstract Orlando to charge $${x} for your sparkling wine.`;
+    $('policyText').innerHTML=`<b>No booking fees.</b> Your card only pays for your sparkling wine ($${x}), charged now.
+    <ul class="pol"><li><b>Free changes anytime</b> with the link we text you. No fees.</li>
+    <li>Cancel more than ${h} hours ahead and your wine is refunded automatically.</li>
+    <li><b>Can't make it?</b> Please cancel with the link we text you, even last minute, so another artist can take your spot.</li>
+    <li>${size>1?`<b>You're booking ${size} spots. Everyone booked paints their own project</b> (from $50 per guest), picked at the studio. Two guests can't share one project.`:`You'll pick your project at the studio (from $50 per guest).`} <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul>`;return}
   const why=booking&&!booking.noCard&&noCardGuess();
   $('policyText').innerHTML=(why?`<p style="margin:0 0 10px"><b>Why a card this time?</b> Our records show a missed visit on a past booking, so a card is needed to hold this one. Nothing is charged today.</p>`:'')+`<b>A card holds your spot.</b> ${x?`Your sparkling wine ($${x}) is charged now. Nothing else is charged to book.`:'You won’t be charged to book.'}
     <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
