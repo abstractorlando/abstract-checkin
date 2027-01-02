@@ -907,12 +907,15 @@ function renderNeedCard(){
   $('mCard').innerHTML=`<div class="sum"><span>Name</span><b>${esc(b.name)}</b></div>
     <div class="sum"><span>Day</span><b>${esc(niceDate(b.date))}</b></div><div class="sum"><span>Time</span><b>${esc(b.time)}</b></div>
     <div class="sum"><span>Party</span><b>${b.size} guest${b.size>1?'s':''}</b></div>
-    <div class="policy"><b>A card holds your spot.</b> You won’t be charged to book.${until?` We're holding your spot until ${esc(until)}.`:''}
+    ${b.noFeeCard?`<div class="policy"><b>A card holds your spot. No fees.</b> You won’t be charged to book.${until?` We're holding your spot until ${esc(until)}.`:''}
+      <ul class="pol"><li><b>Free changes anytime</b> with the link we text you.</li>
+      <li><b>Can't make it?</b> Please cancel with the link we text you, even last minute, so another artist can take your spot.</li>
+      <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul></div>`:`<div class="policy"><b>A card holds your spot.</b> You won’t be charged to book.${until?` We're holding your spot until ${esc(until)}.`:''}
       <ul class="pol"><li><b>Free changes</b> up to ${h} hours before your experience.</li>
       <li><b>Within ${h} hours or no-show: $${fee} per guest.</b> This includes cancelling, rescheduling and changing your party size.</li>
-      <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul></div>
+      <li>You'll pick your project at the studio (from $50 per guest). <a href="https://www.abstractorlando.com/#Radio-2" target="_blank" rel="noopener">See project options</a></li></ul></div>`}
     <div id="mPay"><p class="muted">Loading secure card form…</p></div>
-    <p class="agreeLine">By tapping <b>Agree &amp; confirm</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.</p>
+    <p class="agreeLine">${b.noFeeCard?'By tapping <b>Agree &amp; confirm</b>, you confirm your reservation. Your card is only kept on file to hold your spot.':`By tapping <b>Agree &amp; confirm</b>, you agree to the cancellation policy and authorize Abstract Orlando to charge $${fee} per guest if you cancel or reschedule within ${h} hours, or don't show up.`}</p>
     <p class="err" id="mErr2"></p>
     <button class="go" id="mSaveCard">Agree &amp; confirm</button>
     <p class="lock">🔒 Card secured by Stripe. We never see your card number.</p>`;
