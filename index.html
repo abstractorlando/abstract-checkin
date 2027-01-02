@@ -484,7 +484,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   .tmitem{border:1px solid var(--line);border-left:4px solid var(--mag);border-radius:12px;padding:12px;margin-top:10px}.tmitem.good{border-left-color:var(--teal)}
   .tmnote{margin-top:8px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px}
   .tmlbl{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
-  .tmta{width:100%;font:500 16px Poppins;padding:12px 14px;border:2px solid var(--line);border-radius:12px;min-height:90px;resize:vertical;box-sizing:border-box}
+  .tmcih{font:800 13px Poppins;letter-spacing:.08em;text-transform:uppercase;color:var(--purp);margin:22px 0 0;padding-top:14px;border-top:2px solid var(--line)}
+  .tmta{width:100%;font:500 16px Poppins;padding:12px 14px;border:2px solid var(--line);border-radius:12px;min-height:120px;resize:vertical;box-sizing:border-box}
   .tmerr{display:none;color:#b0006c;font-weight:600;margin:8px 0 0}
   .tmdots{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tmdots button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:#fff;font:700 13px Poppins;color:var(--muted);cursor:pointer}
   .tmdots button.ok{background:#e3f4f7;border-color:var(--teal);color:var(--teal)}.tmdots button.cur{border-color:var(--purp);box-shadow:0 0 0 2px var(--purp)}
@@ -872,13 +873,13 @@ function tmFirst(n){return String(n||'').split(' ')[0]}
 /* Corrective action policy: what each entry is called on the record, and whether it counts toward the 3 */
 const TM_WU=['Late','Call-out','Written warning','Final warning','Left early','Missed a task'],TM_PRIV=['Private note'],TM_NOSIGN=['Private note','Note','Recognition'],TM_ALWAYS=TM_WU.concat(['No-call / no-show']);
 const TM_LABEL={'Late':'Write-up · Late arrival','Written warning':'Write-up · Conduct / performance','Final warning':'Write-up · Final warning','Left early':'Write-up · Left early','Missed a task':'Write-up · Missed duty',
-  'Verbal warning':'Verbal warning','Call-out':'Write-up · Call-out','Sick day':'Sick day','Excused absence':'Excused · Qualifying emergency','No-call / no-show':'No-call / no-show','Recognition':'Recognition','Check-in':'90-day check-in','Performance review':'Performance review','Private note':'Note','Note':'Note','Coaching':'Coaching'};
+  'Verbal warning':'Verbal warning','Call-out':'Write-up · Call-out','Sick day':'Sick day','Excused absence':'Excused · Qualifying emergency','No-call / no-show':'No-call / no-show','Recognition':'Recognition','Check-in':'Check-in · Keep, Start, Stop','Performance review':'Performance review','Private note':'Note','Note':'Note','Coaching':'Coaching'};
 const TM_HELP={'Late':'Documented write-up. Counts toward the 3-write-up limit.','Written warning':'Documented write-up for conduct, performance or a policy violation. Counts toward the 3-write-up limit.',
   'Verbal warning':'Recorded on file so there is a history. Does not count toward the 3-write-up limit.','Call-out':'Documented write-up. Counts toward the 3-write-up limit. Use Excused absence only for a qualifying emergency with documentation.',
   'Sick day':'Called or texted a manager at least 12 hours before the shift. 2 per 12 months need no note and do not count. After that, a doctor\'s note (telehealth is fine) or it is a Call-out write-up.',
   'Excused absence':'Late arrival or absence from a qualifying emergency, with documentation received (medical with a doctor\'s note, death in the immediate family, accident, unsafe weather, jury duty, court or military). Does not count toward the limit.',
   'No-call / no-show':'Absence with no notice. Immediate termination per policy.','Recognition':'Positive recognition. Visible to the team member, no signature needed.',
-  'Check-in':'90-day trial check-in. Name it in the summary (e.g. "One month").','Performance review':'Formal review of performance and goals.','Note':'General note for the record.'};
+  'Check-in':'Sit down together. Fill it in during the conversation, then they acknowledge it with their PIN.','Performance review':'Formal review. Sit down together, fill it in during the conversation, then they acknowledge it with their PIN.','Note':'General note for the record.'};
 function tmLbl(t){return TM_LABEL[t]||t}
 function tmTime(v){if(!v)return'';let [h,m]=v.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
 async function loadTeamTab(){const b=$('tmBody');
@@ -889,7 +890,7 @@ async function loadTeamTab(){const b=$('tmBody');
   if(TMWHO){tmOpen(TMWHO);return}
   tmList()}
 async function tmPreview(){await tmOpen(TM.me);TM.pv=true;tmRender()}
-function tmList(){TMWHO='';const b=$('tmBody'),p=(TM.people||[]).filter(x=>!/^(moe|mohannad|aliana)\b/i.test(x.name||'')).sort((a,b)=>(b.toSign+b.toReview)-(a.toSign+a.toReview)||a.name.localeCompare(b.name));
+function tmList(){TMWHO='';const b=$('tmBody'),p=(TM.people||[]).filter(x=>!/^(moe|mohannad|aliana|mami)\b/i.test(x.name||'')).sort((a,b)=>(b.toSign+b.toReview)-(a.toSign+a.toReview)||a.name.localeCompare(b.name));
   b.innerHTML='<div class="card" style="padding-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b class="ttl" style="font-size:20px">Team</b>'+(ME.owner?'<button class="btn ghost small" onclick="tmPreview()">Preview team view</button>':'<button class="btn ghost small" onclick="tmOpen(TM.me)">My file</button>')+'</div><p class="muted" style="margin:6px 0 0">Records count a rolling 12 months. Tap a name to open their file.</p></div>'+
   p.map(x=>{const s=x.strikes||{},flag=s.ncnsFlag||s.lateStep||s.calloutFlag;
     return `<div class="card tmrow" onclick="tmOpen(${esc(JSON.stringify(x.name))})"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b style="font-size:17px">${esc(x.name)}</b>${x.role?`<div class="muted">${esc(x.role)}</div>`:''}</div><div class="tmpills">
@@ -931,7 +932,7 @@ function tmRender(){const f=TMF,p=f.profile,s=f.strikes,mine=p.name===TM.me,mgr=
 function tmItem(i,mine,mgr){const self=i.by===i.staff,good=i.type==='Recognition',priv=!!i.private,wu=TM_WU.indexOf(i.type)>=0,nosign=priv||TM_NOSIGN.indexOf(i.type)>=0;
   return `<div class="tmitem ${good?'good':''}" ${priv?'style="border-left-color:#999;background:#f6f6f6"':''}><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(tmLbl(i.type))}${i.minutes?` · ${i.minutes} min`:''}</b><span class="muted">${tmD(i.date)}</span></div>
     ${wu?'<div style="font-size:12px;font-weight:700;color:var(--mag);margin-top:2px">COUNTS TOWARD THE 3-WRITE-UP LIMIT</div>':''}${priv?'<div style="font-size:12px;font-weight:700;color:#666;margin-top:2px">MANAGEMENT ONLY · NOT VISIBLE TO THE TEAM MEMBER</div>':''}
-    <p style="margin:6px 0;white-space:pre-wrap">${esc(i.details)}</p>
+    <p style="margin:6px 0;white-space:pre-wrap">${tmFmt(i.details)}</p>
     <div class="muted" style="font-size:13px">${self?'Self-reported':'Documented by '+esc(i.by)}${nosign?'':i.signedBy?` · Acknowledged ${tmD(i.signedAt)}`:' · <b style="color:var(--mag)">Awaiting acknowledgment</b>'}</div>
     ${mgr&&i.mgrNote?`<div class="tmnote"><b>Management follow-up (private) · ${esc(tmFirst(i.mgr))}:</b> ${esc(i.mgrNote)}</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -939,8 +940,8 @@ function tmItem(i,mine,mgr){const self=i.by===i.staff,good=i.type==='Recognition
       ${mgr&&self&&!mine&&!i.reviewedAt?`<button class="btn small" style="background:var(--teal);color:#fff" onclick="tmReview('${i.id}')">Add private follow-up</button>`:''}
       ${TM.owner?`<button class="btn ghost small" onclick="tmDel('${i.id}')">Remove</button>`:''}</div></div>`}
 /* modal helper */
-function tmModal(html){let m=$('tmModal');if(!m){m=document.createElement('div');m.id='tmModal';m.className='modal';m.dataset.keep='1';document.body.appendChild(m)}
-  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:480px">${html}</div>`;m.classList.remove('hide');const f=m.querySelector('input,textarea,select');if(f&&!('ontouchstart' in window))f.focus()}
+function tmModal(html,wide){let m=$('tmModal');if(!m){m=document.createElement('div');m.id='tmModal';m.className='modal';m.dataset.keep='1';document.body.appendChild(m)}
+  m.innerHTML=`<div class="mbox" style="text-align:left;max-width:${wide?640:480}px">${html}</div>`;m.classList.remove('hide');const f=m.querySelector('input,textarea,select');if(f&&!('ontouchstart' in window))f.focus()}
 function tmClose(){const m=$('tmModal');if(m)m.classList.add('hide')}
 function tmErr(e){const x=$('tmMsg');if(x){x.textContent=e.message||e;x.style.display='block'}else toast(e.message||e)}
 function tmPinField(who){return `<label class="tmlbl">Electronic signature · ${esc(who)}</label><input id="tmPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Enter your PIN">`}
@@ -973,24 +974,60 @@ function tmSign(id){const i=TMF.items.find(x=>x.id===id);if(!i)return;const wu=T
     ${tmPinField(TM.me)}<p id="tmMsg" class="tmerr"></p>
     <button class="btn" style="width:100%;background:var(--mag);color:#fff;margin-top:6px" onclick="tmDoSign(this,'${id}')">Sign acknowledgment</button>`)}
 async function tmDoSign(btn,id){btn.disabled=true;try{TMF=await call('teamSign',id,$('tmPin').value,$('tmTxt').value);tmClose();tmRender();toast('Acknowledged')}catch(e){tmErr(e)}finally{btn.disabled=false}}
+
+const TM_CI=[
+ ['h','Their reflection','Ask these and type their answers as you talk.'],
+ ['q','k1','✦ KEEP · What is working well?','What are you doing that positively impacts our guests, your team and the Abstract Orlando experience? Attitude, hospitality, teamwork, communication, reliability.'],
+ ['q','s1','✦ START · What would take you to the next level?','What could you start doing to become more confident, effective and valuable? New habits, more ownership, new skills, stronger guest interactions.'],
+ ['q','t1','✦ STOP · What is getting in the way of your best performance?','Behaviors, habits or inconsistencies that may affect guests, teammates or your own success.'],
+ ['h','Their experience at Abstract',''],
+ ['q','e1','Favorite part of working at Abstract Orlando',''],
+ ['q','e2','Most proud of accomplishing so far',''],
+ ['q','e3','Biggest challenge',''],
+ ['q','e4','One thing they want to learn or get better at',''],
+ ['q','e5','How we can better support them as a team or as managers',''],
+ ['h','Their next 3 months',''],
+ ['q','n1','One goal before the next check-in',''],
+ ['q','n2','One area of the guest experience they want to improve',''],
+ ['q','n3','One way they can contribute more to the team',''],
+ ['h','Manager feedback',''],
+ ['q','m1','KEEP · What we value most about what they bring',''],
+ ['q','m2','START · One thing we want them to begin focusing on',''],
+ ['q','m3','STOP · One thing we want them to change or eliminate',''],
+ ['q','m4','Overall feedback',''],
+ ['h','Our commitment','We want every team member to feel supported, valued and challenged to grow.'],
+ ['q','c1','The biggest focus for the next 3 months',''],
+ ['q','c2','Training / support needed','']];
+function tmCiForm(t){const rv=t==='Performance review';
+  return `${rv?`<label class="tmlbl">Overall rating</label><select id="tmRate"><option>Exceeds expectations</option><option selected>Meets expectations</option><option>Needs improvement</option></select>`:`<label class="tmlbl">Which check-in</label><select id="tmCiWhich"><option>1-month check-in</option><option selected>3-month check-in</option><option>6-month check-in</option><option>1-year check-in</option></select>`}`+
+  TM_CI.map(x=>x[0]==='h'?`<div class="tmcih">${esc(x[1])}</div>${x[2]?`<p class="muted" style="font-size:13px;margin:2px 0 0">${esc(x[2])}</p>`:''}`:`<label class="tmlbl">${esc(x[2])}</label>${x[3]?`<p class="muted" style="font-size:13px;margin:0 0 6px">${esc(x[3])}</p>`:''}<textarea id="tmCi_${x[1]}" class="tmta"></textarea>`).join('')+
+  `<label class="tmlbl">Next check-in</label><input id="tmCiNext" type="date">`}
+function tmCiText(t){const out=[];
+  if(t==='Performance review')out.push('Overall rating: '+$('tmRate').value);else out.push($('tmCiWhich').value);
+  let sec='';TM_CI.forEach(x=>{if(x[0]==='h'){sec=x[1];return}const v=$('tmCi_'+x[1]).value.trim();if(!v)return;if(sec){out.push('\n✦ '+sec.toUpperCase());sec=''}out.push('» '+x[2].replace(/^✦ /,'')+'\n'+v)});
+  const nx=$('tmCiNext').value;if(nx)out.push('\nNext check-in: '+tmD(nx));return out.join('\n')}
+function tmFmt(t){t=t||'';if(!/\n(✦|») /.test(t))return esc(t);return t.split('\n').filter(l=>l.trim()).map(l=>/^✦ /.test(l)?`<b style="display:block;color:var(--purp);margin-top:14px">${esc(l)}</b>`:/^» /.test(l)?`<b style="display:block;margin-top:8px">${esc(l.slice(2))}</b>`:`<span style="display:block">${esc(l)}</span>`).join('')}
 function tmAdd(){const n=TMF.profile.name,types=TM.mgrTypes||[];
   tmModal(`<div class="mhead"><b style="font-size:18px">Document an entry · ${esc(tmFirst(n))}</b><button class="btn ghost small" onclick="tmClose()">✕</button></div>
     <label class="tmlbl">Type</label><select id="tmType" onchange="tmTypeHelp()">${types.map(t=>`<option value="${esc(t)}">${esc(tmLbl(t))}</option>`).join('')}</select>
     <p id="tmHelp" class="muted" style="font-size:13px;margin:6px 0 0"></p>
     <div id="tmMinBox" style="display:none"><label class="tmlbl">Minutes late</label><input id="tmMin" type="number" inputmode="numeric" min="1"></div>
-    <label class="tmlbl">Incident date</label><input id="tmDate" type="date" value="${today()}" max="${today()}">
-    <label class="tmlbl">Facts: what happened</label><textarea id="tmTxt" class="tmta" style="min-height:100px" placeholder="Specific, factual, observable. Who, what, when."></textarea>
-    <label id="tmVisBox" style="display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:15px"><input id="tmVis" type="checkbox" checked style="width:22px;height:22px;flex:none" onchange="tmTypeHelp(1)"><span id="tmVisTxt">Visible to team member</span></label>
+    <label class="tmlbl" id="tmDateLbl">Incident date</label><input id="tmDate" type="date" value="${today()}" max="${today()}">
+    <div id="tmCiBox"></div><div id="tmFactBox"><label class="tmlbl">Facts: what happened</label><textarea id="tmTxt" class="tmta" style="min-height:160px" placeholder="Specific, factual, observable. Who, what, when."></textarea>
+    </div><label id="tmVisBox" style="display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:15px"><input id="tmVis" type="checkbox" checked style="width:22px;height:22px;flex:none" onchange="tmTypeHelp(1)"><span id="tmVisTxt">Visible to team member</span></label>
     <div id="tmExpBox"><label class="tmlbl">Expectation going forward</label><textarea id="tmExp" class="tmta" placeholder="What needs to change, and by when."></textarea></div>
     <p id="tmSeeNote" class="muted" style="font-size:13px;margin:8px 0 0"></p><p id="tmMsg" class="tmerr"></p>
-    <button class="btn" style="width:100%;background:var(--purp);color:#fff;margin-top:6px" onclick="tmSaveAdd(this)">Save to record</button>`);tmTypeHelp()}
+    <button class="btn" style="width:100%;background:var(--purp);color:#fff;margin-top:6px" onclick="tmSaveAdd(this)">Save to record</button>`,1);tmTypeHelp()}
 function tmTypeHelp(keep){const t=$('tmType').value,n=tmFirst(TMF.profile.name),always=TM_ALWAYS.indexOf(t)>=0,vis=$('tmVis');
   if(always){vis.checked=true;vis.disabled=true;$('tmVisTxt').textContent='Visible to team member (required for write-ups)'}else{vis.disabled=false;if(!keep)vis.checked=t!=='Note';$('tmVisTxt').textContent='Visible to team member'}
   const priv=!vis.checked,nosign=TM_NOSIGN.indexOf(t)>=0;
   $('tmHelp').textContent=TM_HELP[t]||'';$('tmMinBox').style.display=t==='Late'?'':'none';
-  $('tmExpBox').style.display=/warning|Late|Performance/.test(t)?'':'none';
+  const ci=t==='Check-in'||t==='Performance review';$('tmFactBox').style.display=ci?'none':'';
+  if(ci){if($('tmCiBox').dataset.t!==t){$('tmCiBox').innerHTML=tmCiForm(t);$('tmCiBox').dataset.t=t}}else{$('tmCiBox').innerHTML='';$('tmCiBox').dataset.t=''}
+  $('tmDateLbl').textContent=ci?'Meeting date':'Incident date';
+  $('tmExpBox').style.display=!ci&&/warning|Late/.test(t)?'':'none';
   $('tmSeeNote').textContent=priv?`Management only. ${n} will not see this entry.`:nosign?`${n} will see this in their file.`:`${n} will see this in their file and must acknowledge it with their PIN.`}
-async function tmSaveAdd(btn){btn.disabled=true;try{const exp=$('tmExpBox').style.display!=='none'?$('tmExp').value.trim():'',facts=$('tmTxt').value.trim();
+async function tmSaveAdd(btn){btn.disabled=true;try{const exp=$('tmExpBox').style.display!=='none'?$('tmExp').value.trim():'',tt=$('tmType').value,facts=(tt==='Check-in'||tt==='Performance review')?tmCiText(tt):$('tmTxt').value.trim();if(!facts.trim())throw new Error('Add at least one answer first.');
     TMF=await call('teamAddEntry',{staff:TMF.profile.name,type:$('tmType').value,minutes:$('tmMin').value,date:$('tmDate').value,details:exp?facts+'\nExpectation going forward: '+exp:facts,visible:$('tmVis').checked});tmClose();tmRender();toast('Added')}catch(e){tmErr(e)}finally{btn.disabled=false}}
 function tmReview(id){const i=TMF.items.find(x=>x.id===id);
   tmModal(`<div class="mhead"><b style="font-size:18px">Management follow-up</b><button class="btn ghost small" onclick="tmClose()">✕</button></div>
@@ -2340,7 +2377,7 @@ async function loadPickedDay(){const d=$('puDay').value||today();
   }catch(e){if(PUMODE==='today')$('findList').innerHTML=`<p class="muted">Could not load: ${esc(e.message||e)}</p><button class="btn ghost small" onclick="loadPickedDay()">Try again</button>`}}
 /* ---------- Shipping requests (guest shipping form) ---------- */
 /* ---------- new version check: the home-screen app has no refresh button, so it looks for updates itself ---------- */
-const BUILD='202701012355';
+const BUILD='202701020005';
 let UPD_AT=0,UPD_SEEN=0;
 async function checkUpdate(){if(BUILD.startsWith('__')||Date.now()-UPD_AT<120000)return;UPD_AT=Date.now();
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();const m=/const BUILD='([^']+)'/.exec(t);
